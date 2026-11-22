@@ -153,13 +153,13 @@ async function thumbnail(request) {
 // A saved video is played from the device whether or not the server is there.
 async function video(request, url) {
   const kept = await (await caches.open(VIDEOS)).match(url.pathname);
-  return kept ? part(request, kept) : fromServer(request);
+  return kept ? part(request, kept) : fetchWithin(request, videoTimeoutMs); // out of reach: fail soon, not eventually
 }
 
-// A video that is not on the device comes from the server; if that is out of reach, it fails soon, not eventually.
-async function fromServer(request) {
+// Fetches, and gives up on (and cancels) the request after `ms`, so that it cannot reach the server later.
+async function fetchWithin(request, ms) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), videoTimeoutMs);
+  const timer = setTimeout(() => controller.abort(), ms);
   try {
     return await fetch(request, { signal: controller.signal });
   } finally {
@@ -208,6 +208,7 @@ const openDb = () =>
     opening.onerror = () => reject(opening.error);
   });
 
+// Runs `work` on a store in one transaction. It returns the request whose result is wanted, or an array of them.
 async function store(name, mode, work) {
   const db = await openDb();
   return new Promise((resolve, reject) => {
@@ -215,7 +216,7 @@ async function store(name, mode, work) {
     const result = work(transaction.objectStore(name));
     transaction.oncomplete = () => {
       db.close();
-      resolve(result.result);
+      resolve(Array.isArray(result) ? result.map((request) => request.result) : result.result);
     };
     transaction.onerror = () => {
       db.close();
@@ -230,15 +231,13 @@ async function store(name, mode, work) {
 async function report(request) {
   const { pathname } = new URL(request.url);
   try {
-    const response = await Promise.race([fetch(request), timeout(reportTimeoutMs)]);
-    if (response !== null) {
-      if (response.ok) {
-        markWatchedHere(pathname).catch(() => {});
-      }
-      return response;
+    const response = await fetchWithin(request, reportTimeoutMs);
+    if (response.ok) {
+      markWatchedHere(pathname).catch(() => {});
     }
+    return response;
   } catch (error) {
-    /* no connection: kept below */
+    /* no connection, or no answer in time (the request is cancelled): kept below */
   }
   await store("reports", "readwrite", (reports) => reports.add(pathname));
   await markWatchedHere(pathname);
@@ -255,20 +254,27 @@ async function markWatchedHere(pathname) {
   }
 }
 
-async function sendKeptReports() {
-  const keys = await store("reports", "readonly", (reports) => reports.getAllKeys());
-  const paths = await store("reports", "readonly", (reports) => reports.getAll());
-  for (const [index, key] of keys.entries()) {
-    try {
-      const response = await fetch(paths[index], { method: "POST" });
-      if (response.status >= 500) {
+let sending = null; // the run that is sending kept reports, so that two pages asking at once share it
+
+// Each report is sent once: a second run would send the same ones again, and a play would be counted twice.
+function sendKeptReports() {
+  sending ??= (async () => {
+    const [keys, paths] = await store("reports", "readonly", (reports) => [reports.getAllKeys(), reports.getAll()]);
+    for (const [index, key] of keys.entries()) {
+      try {
+        const response = await fetch(paths[index], { method: "POST" });
+        if (response.status >= 500) {
+          return;
+        }
+      } catch (error) {
         return;
       }
-    } catch (error) {
-      return;
+      await store("reports", "readwrite", (reports) => reports.delete(key));
     }
-    await store("reports", "readwrite", (reports) => reports.delete(key));
-  }
+  })().finally(() => {
+    sending = null;
+  });
+  return sending;
 }
 
 // ---- pinned videos
@@ -502,10 +508,7 @@ async function tidy(reachable) {
 // The names and pictures of videos the pages showed, so that any of them can be opened without the server.
 async function remember(videos) {
   await store("videos", "readwrite", (known) => {
-    for (const { id, title, channel, duration } of videos) {
-      known.put({ id, title, channel, duration });
-    }
-    return {};
+    return videos.map(({ id, title, channel, duration }) => known.put({ id, title, channel, duration }));
   });
   const thumbs = await caches.open(THUMBS);
   for (const { id } of videos.slice(0, maxThumbnails)) {
