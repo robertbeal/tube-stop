@@ -409,17 +409,18 @@
     }
   };
 
-  // A video that will not load might be missing, or the server might be out of reach: ask.
-  v.addEventListener("error", async () => {
-    if (!byId("offline-fail").hidden) {
-      return;
-    }
+  // One failed request proves little, so ask the server before deciding it is out of reach.
+  const serverReachable = async () => {
     try {
       const response = await fetch("/api/offline", { cache: "no-store", signal: AbortSignal.timeout(5000) });
-      if (response.status >= 500) {
-        showNotPinned();
-      }
+      return response.status < 500;
     } catch (e) {
+      return false;
+    }
+  };
+
+  v.addEventListener("error", async () => {
+    if (byId("offline-fail").hidden && !(await serverReachable())) {
       showNotPinned();
     }
   });
@@ -455,8 +456,10 @@
           return;
         }
       } catch (e) {
-        showNotPinned();
-        return;
+        if (!(await serverReachable())) {
+          showNotPinned();
+          return;
+        }
       }
       setTimeout(poll, 2000);
     };
@@ -467,7 +470,11 @@
       try {
         await post(`/api/videos/${id}/prepare`);
       } catch (e) {
-        showNotPinned();
+        if (await serverReachable()) {
+          setTimeout(prepare, 2000);
+        } else {
+          showNotPinned();
+        }
         return;
       }
       poll();
