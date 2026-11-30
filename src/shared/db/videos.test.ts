@@ -15,6 +15,7 @@ import {
     getVideo,
     getWatchableVideos,
     insertVideo,
+    markNewestAdded,
     markWatched,
     recordPlay,
     unblockVideo,
@@ -396,7 +397,7 @@ describe("publish dates", () => {
 });
 
 describe("recently added", () => {
-    test("lists single videos an admin allowed, newest first", async () => {
+    test("lists the videos allowed on their own, newest first", async () => {
         const first = newVideo(randomVideoId());
         const second = newVideo(randomVideoId());
         allowVideo(first);
@@ -408,31 +409,46 @@ describe("recently added", () => {
         expect(idsOf(getRecentlyAdded(10))).toEqual([first.youtubeId, second.youtubeId]);
     });
 
-    test("a new channel shows only its newest video, even one that came after being added", async () => {
+    test("videos that were never added are not listed, even in an allowed channel", async () => {
         const channel = randomVideoId();
         insertChannel(channel, "Piano");
-        const old = newVideo(channel, { publishedAt: 100 });
+        insertVideo(newVideo(channel, { publishedAt: 100 }));
+        expect(getRecentlyAdded(10)).toEqual([]);
+    });
+
+    test("marking a channel's newest video adds only that one", async () => {
+        const channel = randomVideoId();
+        insertChannel(channel, "Piano");
+        insertVideo(newVideo(channel, { publishedAt: 100 }));
         const latest = newVideo(channel, { publishedAt: 300 });
-        insertVideo(old);
-        insertVideo(newVideo(channel, { publishedAt: 200 }));
         insertVideo(latest);
+        insertVideo(newVideo(channel, { publishedAt: 200 }));
+        markNewestAdded(channel);
         expect(idsOf(getRecentlyAdded(10))).toEqual([latest.youtubeId]);
     });
 
-    test("a channel's newest video is ordered by when the channel was added", async () => {
+    test("a channel's newest video is ordered by when it was marked, not when it was published", async () => {
         const channel = randomVideoId();
         insertChannel(channel, "Piano");
         const fromChannel = newVideo(channel, { publishedAt: 100 });
         insertVideo(fromChannel);
-        advanceTime(1000);
-        const single = newVideo(randomVideoId());
+        const single = newVideo(randomVideoId(), { publishedAt: 900 });
         allowVideo(single);
         advanceTime(1000);
-        const other = randomVideoId();
-        insertChannel(other, "Drums");
-        const fromOther = newVideo(other, { publishedAt: 50 });
-        insertVideo(fromOther);
-        expect(idsOf(getRecentlyAdded(10))).toEqual([fromOther.youtubeId, single.youtubeId, fromChannel.youtubeId]);
+        markNewestAdded(channel);
+        expect(idsOf(getRecentlyAdded(10))).toEqual([fromChannel.youtubeId, single.youtubeId]);
+    });
+
+    test("a blocked video is skipped when marking, and the next newest is used", async () => {
+        const channel = randomVideoId();
+        insertChannel(channel, "Piano");
+        const older = newVideo(channel, { publishedAt: 100 });
+        const newer = newVideo(channel, { publishedAt: 200 });
+        insertVideo(older);
+        insertVideo(newer);
+        blockVideo(newer.youtubeId);
+        markNewestAdded(channel);
+        expect(idsOf(getRecentlyAdded(10))).toEqual([older.youtubeId]);
     });
 
     test("a video that is both allowed and its channel's newest is listed once", async () => {
@@ -441,40 +457,37 @@ describe("recently added", () => {
         const video = newVideo(channel, { publishedAt: 100 });
         insertVideo(video);
         allowVideo(video);
+        advanceTime(1000);
+        markNewestAdded(channel);
         expect(idsOf(getRecentlyAdded(10))).toEqual([video.youtubeId]);
     });
 
-    test("a new upload on a channel that was already there does not count", async () => {
+    test("a channel marked again replaces its earlier video but leaves allowed videos alone", async () => {
         const channel = randomVideoId();
         insertChannel(channel, "Piano");
-        const first = newVideo(channel, { publishedAt: 100 });
-        insertVideo(first);
-        advanceTime(1000);
-        insertChannel(channel, "Piano renamed");
-        expect(idsOf(getRecentlyAdded(10))).toEqual([first.youtubeId]);
-        insertVideo(newVideo(channel, { publishedAt: 200 }));
-        expect(idsOf(getRecentlyAdded(10))).toHaveLength(1);
-    });
-
-    test("a channel added again counts as new", async () => {
-        const channel = randomVideoId();
-        const other = newVideo(randomVideoId());
-        insertChannel(channel, "Piano");
-        const video = newVideo(channel, { publishedAt: 100 });
-        insertVideo(video);
-        advanceTime(1000);
-        allowVideo(other);
+        const old = newVideo(channel, { publishedAt: 100 });
+        insertVideo(old);
+        const single = newVideo(randomVideoId());
+        allowVideo(single);
+        markNewestAdded(channel);
         deleteChannel(channelIdOf(channel));
-        expect(idsOf(getRecentlyAdded(10))).toEqual([other.youtubeId]);
-        advanceTime(1000);
         insertChannel(channel, "Piano");
-        expect(idsOf(getRecentlyAdded(10))).toEqual([video.youtubeId, other.youtubeId]);
+        const latest = newVideo(channel, { publishedAt: 200 });
+        insertVideo(latest);
+        advanceTime(1000);
+        markNewestAdded(channel);
+        expect(idsOf(getRecentlyAdded(10))).toEqual([latest.youtubeId, single.youtubeId]);
     });
 
-    test("blocked videos and videos from removed channels are left out, and the list is capped", async () => {
-        const blocked = newVideo(randomVideoId());
-        allowVideo(blocked);
-        blockVideo(blocked.youtubeId);
+    test("a channel with no watchable video marks nothing", async () => {
+        markNewestAdded(randomVideoId());
+        expect(getRecentlyAdded(10)).toEqual([]);
+    });
+
+    test("videos that cannot be watched are left out, and the list is capped", async () => {
+        const hidden = newVideo(randomVideoId());
+        allowVideo(hidden);
+        blockVideo(hidden.youtubeId);
         const [oldest, middle, latest] = [
             newVideo(randomVideoId()),
             newVideo(randomVideoId()),
@@ -485,18 +498,17 @@ describe("recently added", () => {
             allowVideo(video);
         }
         expect(idsOf(getRecentlyAdded(2))).toEqual([latest.youtubeId, middle.youtubeId]);
-        expect(idsOf(getRecentlyAdded(10))).not.toContain(blocked.youtubeId);
+        expect(idsOf(getRecentlyAdded(10))).not.toContain(hidden.youtubeId);
     });
 
-    test("with watched hidden, the channel's newest unwatched video stands in", async () => {
-        const channel = randomVideoId();
-        insertChannel(channel, "Piano");
-        const older = newVideo(channel, { publishedAt: 100 });
-        const newer = newVideo(channel, { publishedAt: 200 });
-        insertVideo(older);
-        insertVideo(newer);
-        markWatched(newer.youtubeId);
-        expect(idsOf(getRecentlyAdded(10))).toEqual([newer.youtubeId]);
-        expect(idsOf(getRecentlyAdded(10, true))).toEqual([older.youtubeId]);
+    test("watched videos are left out only when hiding them", async () => {
+        const seen = newVideo(randomVideoId());
+        const fresh = newVideo(randomVideoId());
+        allowVideo(seen);
+        advanceTime(1000);
+        allowVideo(fresh);
+        markWatched(seen.youtubeId);
+        expect(idsOf(getRecentlyAdded(10))).toEqual([fresh.youtubeId, seen.youtubeId]);
+        expect(idsOf(getRecentlyAdded(10, true))).toEqual([fresh.youtubeId]);
     });
 });

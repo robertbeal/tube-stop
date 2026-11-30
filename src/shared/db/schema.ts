@@ -75,11 +75,12 @@ const watched = `
 ALTER TABLE videos ADD COLUMN watched_at INTEGER NOT NULL DEFAULT 0;
 `;
 
-// When an admin allowed a single video, or added a channel (0 for those from before this was kept): the
-// "Recently added" row on the home page is built from them.
+// When a video was added (0 for those never added, or from before this was kept): an admin allowing it on its own,
+// or a channel's first sync picking it as the channel's newest. The "Recently added" row on the home page is
+// built from them.
 const added = `
-ALTER TABLE videos ADD COLUMN allowed_at INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE channels ADD COLUMN added_at INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE videos ADD COLUMN added_at INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX videos_added ON videos(added_at DESC, id DESC) WHERE added_at > 0;
 `;
 
 /**

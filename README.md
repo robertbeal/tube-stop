@@ -26,6 +26,15 @@ ordering; videos with no known date follow the dated ones.
 "Remove (stays hidden)". Any other video is deleted outright. Removing a *channel* hides its
 videos and deletes their watch-once cache files, but keeps kept files (use *Stop keeping* on those by hand).
 
+**Recently added.** The child's home page starts with a *Recently added* row of the last 10 things a parent
+added: each video allowed on its own, and, for each channel allowed, only its newest video, picked when the
+channel is first synced (so a channel with a long back catalogue does not fill the row). Later uploads on a
+channel do not count, and removing a channel then allowing it again counts as new. If the picked video is
+blocked or removed, or watched while *Hide watched* is on, it leaves the row and nothing takes its place.
+The row is left out when a channel is picked and when it is empty, it has no *See all* page, and it is not
+part of the *Pinned only* view. Videos added before this was kept have no date, so the row starts empty and
+fills as things are added.
+
 **Lists are paged:** 24 videos per page for the child ("More videos"), 100 per page in the admin.
 
 **Playing.** Everything plays from a local file so seeking, speed control and A-B loop work.

@@ -5,7 +5,7 @@ import { config } from "../shared/config.ts";
 import * as channelQueries from "../shared/db/channels.ts";
 import { getChannels, insertChannel } from "../shared/db/channels.ts";
 import type { Channel } from "../shared/db/types.ts";
-import { blockVideo, getVideo, getWatchableVideos, insertVideo } from "../shared/db/videos.ts";
+import { blockVideo, getRecentlyAdded, getVideo, getWatchableVideos, insertVideo } from "../shared/db/videos.ts";
 import { logger } from "../shared/logger.ts";
 import { runSync, syncChannels } from "./sync.ts";
 
@@ -68,6 +68,53 @@ describe("syncChannels", () => {
         await syncChannels(neverAborted);
 
         expect(titlesOf()).toEqual(["Newest", "Oldest"]);
+    });
+
+    test("the first sync of a channel adds only its newest video to the recently added list", async () => {
+        insertChannel("UC1", "Piano Guy");
+
+        config.ytdlpBin = (await ytDlpPrinting(listing)).binary;
+        await syncChannels(neverAborted);
+
+        expect(getRecentlyAdded(10).map((video) => video.title)).toEqual(["Newest"]);
+    });
+
+    test("later syncs do not add new uploads to the recently added list", async () => {
+        insertChannel("UC1", "Piano Guy");
+        config.ytdlpBin = (await ytDlpPrinting(listing)).binary;
+        await syncChannels(neverAborted);
+
+        const withUpload = listing.replace('"entries":[', '"entries":[{"id":"freshvideo1","title":"Fresh"},');
+        config.ytdlpBin = (await ytDlpPrinting(withUpload)).binary;
+        await syncChannels(neverAborted);
+
+        expect(titlesOf()[0]).toBe("Fresh");
+        expect(getRecentlyAdded(10).map((video) => video.title)).toEqual(["Newest"]);
+    });
+
+    test("a failed first sync adds nothing, and the next one that works does", async () => {
+        insertChannel("UC1", "Piano Guy");
+        config.ytdlpBin = (await stubYtDlp("exit 1")).binary;
+        await syncChannels(neverAborted);
+        expect(getRecentlyAdded(10)).toEqual([]);
+
+        config.ytdlpBin = (await ytDlpPrinting(listing)).binary;
+        await syncChannels(neverAborted);
+        expect(getRecentlyAdded(10).map((video) => video.title)).toEqual(["Newest"]);
+    });
+
+    test("a channel removed and added again is marked again on its first sync", async () => {
+        insertChannel("UC1", "Piano Guy");
+        config.ytdlpBin = (await ytDlpPrinting(listing)).binary;
+        await syncChannels(neverAborted);
+        channelQueries.deleteChannel(getChannels()[0]?.id as Channel["id"]);
+        insertChannel("UC1", "Piano Guy");
+
+        const withUpload = listing.replace('"entries":[', '"entries":[{"id":"freshvideo1","title":"Fresh"},');
+        config.ytdlpBin = (await ytDlpPrinting(withUpload)).binary;
+        await syncChannels(neverAborted);
+
+        expect(getRecentlyAdded(10).map((video) => video.title)).toEqual(["Fresh"]);
     });
 
     test("marks the channel as synced", async () => {

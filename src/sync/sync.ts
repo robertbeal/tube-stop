@@ -2,7 +2,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { config } from "../shared/config.ts";
 import { getChannels, markChannelSynced } from "../shared/db/channels.ts";
 import type { Channel } from "../shared/db/types.ts";
-import { insertVideo } from "../shared/db/videos.ts";
+import { insertVideo, markNewestAdded } from "../shared/db/videos.ts";
 import { logger } from "../shared/logger.ts";
 import { getChannelVideos } from "../shared/ytdlp/resolve.ts";
 
@@ -56,6 +56,9 @@ async function syncChannel(channel: Channel, signal: AbortSignal): Promise<void>
             } catch (error) {
                 logger.error(`sync: insert ${video.id}: ${error.message}`);
             }
+        }
+        if (channel.lastSyncedAt === 0) {
+            markNewestAdded(channel.youtubeId);
         }
         markChannelSynced(channel.youtubeId);
         logger.info(`sync: ${channel.name}: ${videos.length} videos`);
