@@ -107,6 +107,17 @@
     color: #fff;
 }
 
+.player-seek {
+    position: relative;
+    width: 100%;
+    height: 3rem;
+    margin: 0;
+    background: transparent;
+    appearance: none;
+    touch-action: none;
+    cursor: pointer;
+}
+
 .player-button:focus-visible,
 .player-seek:focus-visible,
 .btn-check:focus-visible + .btn,
@@ -206,17 +217,6 @@
             transparent var(--loop-end, 0%)
         ),
         linear-gradient(to right, #fff var(--progress, 0%), rgb(255 255 255 / 0.35) var(--progress, 0%));
-}
-
-.player-seek {
-    position: relative;
-    width: 100%;
-    height: 3rem;
-    margin: 0;
-    background: transparent;
-    appearance: none;
-    touch-action: none;
-    cursor: pointer;
 }
 
 .player-seek::-webkit-slider-runnable-track {
