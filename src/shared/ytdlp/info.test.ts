@@ -46,7 +46,7 @@ describe("toVideo", () => {
     test.each([undefined, "", "short", "abcdefghijkl", "../../etc/passwd", "abcdefghij "])(
         "an id of %p is not a video",
         (id) => {
-            expect(toVideo({ id, title: "Anything" })).toBeUndefined();
+            expect(toVideo(id === undefined ? { title: "Anything" } : { id, title: "Anything" })).toBeUndefined();
         },
     );
 

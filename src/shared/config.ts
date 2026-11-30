@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { errorMessage } from "./errors.ts";
 
 export type Config = {
     host: string;
@@ -140,7 +141,7 @@ function loadFromEnvironment(): Config {
             cacheDir: resolve(loaded.cacheDir),
         };
     } catch (error) {
-        console.error(`invalid configuration:\n${error.message}`);
+        console.error(`invalid configuration:\n${errorMessage(error)}`);
         process.exit(1);
     }
 }

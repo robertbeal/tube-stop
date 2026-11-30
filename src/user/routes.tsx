@@ -23,6 +23,7 @@ import {
     markWatched,
     recordPlay,
 } from "../shared/db/videos.ts";
+import { errorMessage } from "../shared/errors.ts";
 import { logger } from "../shared/logger.ts";
 import { downloadThumbnail, thumbnailDir } from "../shared/thumbnails.ts";
 import { parseVideoId } from "../shared/ytdlp/info.ts";
@@ -305,7 +306,7 @@ export function userRoutes(): Hono {
             }
             return serveFile(context.req.raw, path, { "Cache-Control": "public, max-age=86400" });
         } catch (error) {
-            logger.error(`web: thumbnail of ${video.youtubeId}: ${error.message}`);
+            logger.error(`web: thumbnail of ${video.youtubeId}: ${errorMessage(error)}`);
             return context.text("thumbnail unavailable", 502);
         }
     });

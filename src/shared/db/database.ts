@@ -2,6 +2,7 @@ import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { config } from "../config.ts";
+import { errorMessage } from "../errors.ts";
 import { migrations } from "./schema.ts";
 
 /** Opens (creating if needed) the database file and brings its schema up to date. */
@@ -38,10 +39,10 @@ function openDatabaseInDataDir(): Database {
         return openDatabase(join(config.dataDir, "tubestop.db"));
     } catch (error) {
         const hint =
-            error.code === "EACCES" || error.code === "EPERM"
+            error instanceof Error && "code" in error && (error.code === "EACCES" || error.code === "EPERM")
                 ? "\nThe user the app runs as must be able to write there (the container runs as user 1000)."
                 : "";
-        console.error(`cannot open the database in ${config.dataDir}: ${error.message}${hint}`);
+        console.error(`cannot open the database in ${config.dataDir}: ${errorMessage(error)}${hint}`);
         process.exit(1);
     }
 }

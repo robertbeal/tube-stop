@@ -184,7 +184,7 @@ const PinnedToggle: FC = () => (
 );
 
 /** The buttons that narrow a list of videos. */
-const FilterBar: FC<{ watched?: { hidden: boolean; here: string } }> = ({ watched }) => (
+const FilterBar: FC<{ watched?: { hidden: boolean; here: string } | undefined }> = ({ watched }) => (
     <div class="filter-bar d-flex justify-content-end flex-wrap gap-2 mb-3">
         <PinnedToggle />
         {watched !== undefined && <HideWatchedToggle hidden={watched.hidden} here={watched.here} />}
@@ -199,9 +199,9 @@ export type IndexProps = {
     /** When given, the page shows a row for each topic instead of the list of videos. */
     shelves?: { shelves: Shelf[]; other: VideoPage; recent: VideoPage };
     /** The videos an admin added lately, to show above the rest. */
-    added?: Video[];
+    added?: Video[] | undefined;
     /** Recently watched videos to show under the list; the topic rows carry their own. */
-    recent?: VideoPage;
+    recent?: VideoPage | undefined;
     /** Whether watched videos are being left out. */
     hideWatched: boolean;
     /** The page's own address, to come back to after pressing the button. */

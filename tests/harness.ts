@@ -82,10 +82,10 @@ export async function buildEnvironment(options: EnvironmentOptions = {}): Promis
 export type RequestOptions = {
     method?: string;
     /** Sent as a url-encoded form body. */
-    form?: Record<string, string> | URLSearchParams;
+    form?: Record<string, string> | URLSearchParams | undefined;
     headers?: Record<string, string>;
     /** A cookie header value, such as the one returned by `logIn`. */
-    cookie?: string;
+    cookie?: string | undefined;
 };
 
 export function send(environment: Environment, path: string, options: RequestOptions = {}): Promise<Response> {

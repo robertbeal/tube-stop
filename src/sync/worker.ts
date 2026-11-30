@@ -13,6 +13,7 @@ import {
     resetDownloading,
 } from "../shared/db/queue.ts";
 import type { Video } from "../shared/db/types.ts";
+import { errorMessage } from "../shared/errors.ts";
 import { logger } from "../shared/logger.ts";
 import { removeMedia } from "../shared/storage.ts";
 import { downloadToCache, downloadToLibrary } from "../shared/ytdlp/download.ts";
@@ -43,8 +44,8 @@ async function loop(signal: AbortSignal, processNext: () => Promise<boolean>): P
     }
 }
 
-function logFailure(error: Error): false {
-    logger.error(`download: ${error.message}`);
+function logFailure(error: unknown): false {
+    logger.error(`download: ${errorMessage(error)}`);
     return false;
 }
 
@@ -74,11 +75,11 @@ export async function processPin(signal: AbortSignal): Promise<boolean> {
             await discard(config.mediaDir, path); // unpinned or removed while downloading
         }
     } catch (error) {
-        logger.error(`download: ${id} failed: ${error.message}`);
+        logger.error(`download: ${id} failed: ${errorMessage(error)}`);
         if (signal.aborted) {
             return false;
         }
-        failDownload(id, error.message);
+        failDownload(id, errorMessage(error));
     }
     return true;
 }
@@ -100,11 +101,11 @@ export async function processCache(signal: AbortSignal): Promise<boolean> {
             await discard(config.cacheDir, path); // removed while downloading
         }
     } catch (error) {
-        logger.error(`cache: ${id} failed: ${error.message}`);
+        logger.error(`cache: ${id} failed: ${errorMessage(error)}`);
         if (signal.aborted) {
             return false;
         }
-        failCache(id, error.message);
+        failCache(id, errorMessage(error));
     }
     return true;
 }

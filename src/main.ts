@@ -1,5 +1,6 @@
 import { resetAdmin } from "./admin/reset.ts";
 import { serve } from "./serve.ts";
+import { errorMessage } from "./shared/errors.ts";
 import "./shared/config.ts"; // checks the environment first, and exits with a message if it is invalid
 
 async function main(): Promise<void> {
@@ -17,6 +18,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error) => {
-    console.error(error.message);
+    console.error(errorMessage(error));
     process.exit(1);
 });

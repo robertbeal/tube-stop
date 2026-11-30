@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
 import { AlreadySetUpError, type User } from "../shared/db/types.ts";
+import { errorMessage } from "../shared/errors.ts";
 import { logger } from "../shared/logger.ts";
 import type { Services } from "../web/services.ts";
 import {
@@ -158,7 +159,7 @@ export function authRoutes(services: Services): {
         try {
             updatePassword(user.id, await hashPassword(hasher, password));
         } catch (error) {
-            logger.error(`web: upgrade password hash of "${user.username}": ${error.message}`);
+            logger.error(`web: upgrade password hash of "${user.username}": ${errorMessage(error)}`);
         }
     };
 

@@ -5,7 +5,7 @@ export type AppOptions = {
     /** Hashes and checks admin passwords; bcrypt at its default cost if omitted. */
     hasher?: PasswordHasher;
     /** How long an admin login lasts; `config.sessionLifetimeMs` if omitted. */
-    sessionLifetimeMs?: number;
+    sessionLifetimeMs?: number | undefined;
 };
 
 /** The options with defaults filled in, plus the state the web layer keeps itself. */

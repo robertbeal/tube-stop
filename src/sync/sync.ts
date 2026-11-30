@@ -3,6 +3,7 @@ import { config } from "../shared/config.ts";
 import { getChannels, markChannelSynced } from "../shared/db/channels.ts";
 import type { Channel } from "../shared/db/types.ts";
 import { insertVideo, markNewestAdded } from "../shared/db/videos.ts";
+import { errorMessage } from "../shared/errors.ts";
 import { logger } from "../shared/logger.ts";
 import { getChannelVideos } from "../shared/ytdlp/resolve.ts";
 
@@ -33,7 +34,7 @@ export async function syncChannels(signal: AbortSignal): Promise<void> {
             await syncChannel(channel, signal);
         }
     } catch (error) {
-        logger.error(`sync: ${error.message}`);
+        logger.error(`sync: ${errorMessage(error)}`);
     }
 }
 
@@ -54,7 +55,7 @@ async function syncChannel(channel: Channel, signal: AbortSignal): Promise<void>
                     publishedAt: video.publishedAt,
                 });
             } catch (error) {
-                logger.error(`sync: insert ${video.id}: ${error.message}`);
+                logger.error(`sync: insert ${video.id}: ${errorMessage(error)}`);
             }
         }
         if (channel.lastSyncedAt === 0) {
@@ -63,6 +64,6 @@ async function syncChannel(channel: Channel, signal: AbortSignal): Promise<void>
         markChannelSynced(channel.youtubeId);
         logger.info(`sync: ${channel.name}: ${videos.length} videos`);
     } catch (error) {
-        logger.error(`sync: ${channel.name}: ${error.message}`);
+        logger.error(`sync: ${channel.name}: ${errorMessage(error)}`);
     }
 }

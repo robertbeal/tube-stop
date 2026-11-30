@@ -24,6 +24,7 @@ import {
     unblockVideo,
     unmarkWatched,
 } from "../shared/db/videos.ts";
+import { errorMessage } from "../shared/errors.ts";
 import { shutdown } from "../shared/shutdown.ts";
 import { directorySize, removeMedia } from "../shared/storage.ts";
 import { removeThumbnail } from "../shared/thumbnails.ts";
@@ -51,7 +52,7 @@ function messageFrom<Result>(change: () => Result): { ok: true; value: Result } 
     try {
         return { ok: true, value: change() };
     } catch (error) {
-        return { ok: false, message: error.message };
+        return { ok: false, message: errorMessage(error) };
     }
 }
 
@@ -97,7 +98,7 @@ export function adminRoutes(services: Services): Hono<AuthEnv> {
         const signal = AbortSignal.any([context.req.raw.signal, AbortSignal.timeout(resolveTimeoutMs)]);
         const resolved = await resolveUrl(config.ytdlpBin, url, signal).then(
             (value) => ({ ok: true as const, value }),
-            (error) => ({ ok: false as const, message: error.message }),
+            (error) => ({ ok: false as const, message: errorMessage(error) }),
         );
         if (!resolved.ok) {
             return redirectWithMessage(context, `Could not read that URL: ${resolved.message}`, "error");
