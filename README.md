@@ -192,7 +192,8 @@ problem. `ADMIN_PASSWORD` is ignored: accounts are created in the browser.
 ## Development
 
     bun test           # all tests (stub yt-dlp, no network)
-    bun run check      # typecheck + biome lint + tests, for CI
+    bun run knip       # unused files, exports and dependencies
+    bun run check      # typecheck + biome lint + knip + tests, for CI
     bun run format     # biome format and fix
 
 Source is in `src/` (`main.ts` and `serve.ts` for startup, `admin/` for accounts, login and the admin page, `user/` for the child's pages and player, `sync/` for channel syncing and the download worker, `web/` for the Hono app and what the pages share, `shared/` for config, the database, yt-dlp and the rest); tests sit next to the code they test (`*.test.ts`), with the shared test setup in `tests/`.

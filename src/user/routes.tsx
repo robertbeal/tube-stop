@@ -61,7 +61,7 @@ async function exists(path: string): Promise<boolean> {
 }
 
 /** The local file to play for a video, preferring the pinned copy; empty when no file is ready. */
-export async function playablePath(video: Video): Promise<string> {
+async function playablePath(video: Video): Promise<string> {
     const candidates = [
         { status: video.downloadStatus, path: video.filePath },
         { status: video.cacheStatus, path: video.cachePath },

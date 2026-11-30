@@ -1,9 +1,9 @@
 import type { VideoId } from "../ytdlp/types.ts";
 
-export type Status = "none" | "queued" | "downloading" | "ready" | "failed";
+type Status = "none" | "queued" | "downloading" | "ready" | "failed";
 
 /** How a video's visibility is decided: allowed on its own, blocked, or following its channel. */
-export type Rule = "allow" | "block" | "inherit";
+type Rule = "allow" | "block" | "inherit";
 
 /** The database row number of an allowed channel, as used in admin URLs. */
 export type ChannelId = number & { readonly brand: "ChannelId" };

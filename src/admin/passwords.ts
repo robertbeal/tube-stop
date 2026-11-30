@@ -1,8 +1,8 @@
-export const minPasswordLength = 8;
+const minPasswordLength = 8;
 /** bcrypt only uses the first 72 bytes, so longer passwords are refused rather than silently truncated. */
-export const maxPasswordLength = 72;
+const maxPasswordLength = 72;
 /** Roughly a quarter of a second per hash: slow enough to make guessing expensive. */
-export const defaultCost = 12;
+const defaultCost = 12;
 
 const minCost = 4;
 const maxCost = 31;
@@ -11,7 +11,7 @@ const maxCost = 31;
 export class PasswordRuleError extends Error {}
 
 /** Returns the problem with a new password, or undefined if it is acceptable. Length is counted in bytes. */
-export function passwordProblem(password: string): string | undefined {
+function passwordProblem(password: string): string | undefined {
     const length = Buffer.byteLength(password);
     if (length < minPasswordLength) {
         return `password must be at least ${minPasswordLength} characters`;
