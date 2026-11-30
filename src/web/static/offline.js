@@ -181,7 +181,7 @@
     document.getElementById("pinned-view")?.remove();
     const view = make("div", "");
     view.id = "pinned-view";
-    for (const shelf of main.querySelectorAll(":scope > .shelf")) {
+    for (const shelf of main.querySelectorAll(":scope > .shelf:not([data-shelf])")) {
       const found = pinnedIn(contextOfLink(shelf.querySelector(".shelf-heading")?.getAttribute("href") ?? ""));
       if (found.length > 0) {
         const copy = shelf.cloneNode(true);

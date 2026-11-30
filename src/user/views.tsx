@@ -104,16 +104,24 @@ const ShelfRow: FC<{
     heading: string;
     emoji: string;
     color: string;
-    href: string;
+    /** Where "See all" goes; a row without one is complete as it is, and its heading is not a link. */
+    href?: string;
     videos: Video[];
     total: number;
 }> = ({ heading, emoji, color, href, videos, total }) => (
-    <section class="shelf mb-4" aria-label={heading}>
+    <section class="shelf mb-4" aria-label={heading} data-shelf={href === undefined ? "standalone" : undefined}>
         <h2 class="h4 mb-2">
-            <a class={`shelf-heading text-decoration-none text-${color}-emphasis`} href={href}>
-                {emoji !== "" && <span aria-hidden="true">{emoji} </span>}
-                {heading}
-            </a>
+            {href === undefined ? (
+                <span class={`shelf-heading text-${color}-emphasis`}>
+                    {emoji !== "" && <span aria-hidden="true">{emoji} </span>}
+                    {heading}
+                </span>
+            ) : (
+                <a class={`shelf-heading text-decoration-none text-${color}-emphasis`} href={href}>
+                    {emoji !== "" && <span aria-hidden="true">{emoji} </span>}
+                    {heading}
+                </a>
+            )}
         </h2>
         <ul class="shelf-row list-unstyled d-flex gap-3 overflow-x-auto pb-2 mb-0">
             {videos.map((video) => (
@@ -121,7 +129,7 @@ const ShelfRow: FC<{
                     <VideoCard video={video} />
                 </li>
             ))}
-            {total > videos.length && (
+            {href !== undefined && total > videos.length && (
                 <li class="shelf-item shelf-more">
                     <a
                         class={`btn btn-${color} btn-lg w-100 h-100 d-flex align-items-center justify-content-center`}
@@ -190,6 +198,8 @@ export type IndexProps = {
     pages: Pagination;
     /** When given, the page shows a row for each topic instead of the list of videos. */
     shelves?: { shelves: Shelf[]; other: VideoPage; recent: VideoPage };
+    /** The videos an admin added lately, to show above the rest. */
+    added?: Video[];
     /** Recently watched videos to show under the list; the topic rows carry their own. */
     recent?: VideoPage;
     /** Whether watched videos are being left out. */
@@ -198,13 +208,29 @@ export type IndexProps = {
     here: string;
 };
 
-export const IndexPage: FC<IndexProps> = ({ videos, channels, current, pages, shelves, recent, hideWatched, here }) => (
+const AddedRow: FC<{ videos: Video[] | undefined }> = ({ videos }) =>
+    videos !== undefined && videos.length > 0 ? (
+        <ShelfRow heading="Recently added" emoji="🆕" color="info" videos={videos} total={videos.length} />
+    ) : null;
+
+export const IndexPage: FC<IndexProps> = ({
+    videos,
+    channels,
+    current,
+    pages,
+    shelves,
+    added,
+    recent,
+    hideWatched,
+    here,
+}) => (
     <Layout title="Tube Stop" offline>
         <h1 class="visually-hidden">Videos</h1>
         <ChannelBar channels={channels} current={current} />
         <FilterBar watched={{ hidden: hideWatched, here }} />
         {shelves === undefined ? (
             <>
+                <AddedRow videos={added} />
                 <VideoGrid videos={videos} pages={pages} />
                 {recent !== undefined && recent.total > 0 && (
                     <ShelfRow
@@ -219,6 +245,7 @@ export const IndexPage: FC<IndexProps> = ({ videos, channels, current, pages, sh
             </>
         ) : (
             <>
+                <AddedRow videos={added} />
                 {shelves.shelves.map(({ topic, videos: shelfVideos, total }) => (
                     <ShelfRow
                         heading={topic.name}

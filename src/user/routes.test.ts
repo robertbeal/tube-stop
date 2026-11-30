@@ -525,7 +525,8 @@ describe("topics", () => {
         const environment = await buildEnvironment();
         allowPianoVideo(videoId, "Song");
         const html = await (await send(environment, "/")).text();
-        expect(html).not.toContain("shelf");
+        expect(html).not.toContain('href="/other"');
+        expect(html).not.toContain('href="/watched"');
         expect(cardCount(html)).toBe(1);
     });
 
@@ -590,7 +591,7 @@ describe("recently watched and hiding watched", () => {
         const html = await (await send(environment, "/")).text();
         expect(html).toContain("Recently watched");
         expect(html.indexOf("Recently watched")).toBeGreaterThan(html.indexOf("Music"));
-        expect(countOccurrences(html, `href="/watch/${seen}"`)).toBe(2);
+        expect(countOccurrences(html, `href="/watch/${seen}"`)).toBe(3);
     });
 
     test("without topics the plain list is followed by the recently watched row", async () => {
@@ -746,5 +747,31 @@ describe("videos a device has pinned", () => {
         const environment = await environmentWithSong();
         const ids = [...Array.from({ length: 1000 }, (_, index) => `x${index}`), videoId];
         expect((await check(environment, ids)).videos).toEqual([]);
+    });
+});
+
+describe("recently added", () => {
+    test("the home page starts with the row, and its heading is not a link", async () => {
+        const environment = await buildEnvironment();
+        const topic = createTopic("Music", "🎵", "danger");
+        allowPianoVideo(videoId, "Fresh song");
+        setVideoTopics(videoId, [topic.id]);
+        const html = await (await send(environment, "/")).text();
+        expect(html).toContain("Recently added");
+        expect(html.indexOf("Recently added")).toBeLessThan(html.indexOf("Music"));
+        expect(html).not.toContain('href="/new"');
+    });
+
+    test("the plain list has the row too, but not when a channel is picked", async () => {
+        const environment = await buildEnvironment();
+        allowPianoVideo(videoId, "Song");
+        const html = await (await send(environment, "/")).text();
+        expect(html.indexOf("Recently added")).toBeLessThan(html.indexOf("Song"));
+        expect(await (await send(environment, "/?channel=UC1")).text()).not.toContain("Recently added");
+    });
+
+    test("no row until something has been added", async () => {
+        const environment = await buildEnvironment();
+        expect(await (await send(environment, "/")).text()).not.toContain("Recently added");
     });
 });

@@ -85,15 +85,23 @@ export function insertVideo(video: NewVideo): void {
     );
 }
 
-/** Explicitly allows a single video, regardless of its channel. */
+/** Explicitly allows a single video, regardless of its channel, and stamps when. */
 export function allowVideo(video: NewVideo): void {
     database.run(
-        `INSERT INTO videos (youtube_id, channel_yt_id, channel_name, title, duration, published_at, rule)
-     VALUES (?, ?, ?, ?, ?, ?, 'allow')
-     ON CONFLICT(youtube_id) DO UPDATE SET rule = 'allow', title = excluded.title,
+        `INSERT INTO videos (youtube_id, channel_yt_id, channel_name, title, duration, published_at, rule, allowed_at)
+     VALUES (?, ?, ?, ?, ?, ?, 'allow', ?)
+     ON CONFLICT(youtube_id) DO UPDATE SET rule = 'allow', allowed_at = excluded.allowed_at, title = excluded.title,
        channel_yt_id = excluded.channel_yt_id, channel_name = excluded.channel_name, duration = excluded.duration,
        published_at = CASE WHEN excluded.published_at > 0 THEN excluded.published_at ELSE videos.published_at END`,
-        [video.youtubeId, video.channelYoutubeId, video.channelName, video.title, video.duration, video.publishedAt],
+        [
+            video.youtubeId,
+            video.channelYoutubeId,
+            video.channelName,
+            video.title,
+            video.duration,
+            video.publishedAt,
+            Math.floor(Date.now() / 1000),
+        ],
     );
 }
 
@@ -150,6 +158,27 @@ export function getWatchableVideos(channelYoutubeId: string, page: Page, hideWat
 /** One page of the videos the child may watch and has watched, the most recently watched first. */
 export function getRecentlyWatched(page: Page): VideoPage {
     return queryPage(`${watchableExpression} AND v.watched_at > 0`, [], page, "ORDER BY v.watched_at DESC, v.id DESC");
+}
+
+/**
+ * The latest things an admin added, newest first: each video allowed on its own, and for each added channel
+ * only its newest video, so a channel with a long back catalogue does not fill the list.
+ */
+export function getRecentlyAdded(limit: number, hideWatched = false): Video[] {
+    const visible = hideWatched ? `${watchableExpression} AND ${unwatched}` : watchableExpression;
+    const newestOfChannel = `(SELECT n.id FROM videos n WHERE n.channel_yt_id = v.channel_yt_id
+         AND ${watchableFor("n")}${hideWatched ? " AND n.watched_at = 0" : ""}
+       ORDER BY n.published_at DESC, n.id DESC LIMIT 1)`;
+    const channelAddedAt = "(SELECT c.added_at FROM channels c WHERE c.youtube_id = v.channel_yt_id)";
+    const addedAt = `MAX(v.allowed_at, CASE WHEN v.id = ${newestOfChannel} THEN COALESCE(${channelAddedAt}, 0) ELSE 0 END)`;
+    return database
+        .query<VideoRow, [number]>(
+            `SELECT ${videoColumns} FROM videos v
+       WHERE ${visible} AND ${addedAt} > 0
+       ORDER BY ${addedAt} DESC, v.id DESC LIMIT ?`,
+        )
+        .all(limit)
+        .map(toVideo);
 }
 
 /**

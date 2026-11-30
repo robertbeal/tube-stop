@@ -15,7 +15,14 @@ import {
     getWatchableVideosWithoutTopic,
 } from "../shared/db/topics.ts";
 import type { Video } from "../shared/db/types.ts";
-import { getRecentlyWatched, getVideo, getWatchableVideos, markWatched, recordPlay } from "../shared/db/videos.ts";
+import {
+    getRecentlyAdded,
+    getRecentlyWatched,
+    getVideo,
+    getWatchableVideos,
+    markWatched,
+    recordPlay,
+} from "../shared/db/videos.ts";
 import { logger } from "../shared/logger.ts";
 import { downloadThumbnail, thumbnailDir } from "../shared/thumbnails.ts";
 import { parseVideoId } from "../shared/ytdlp/info.ts";
@@ -39,6 +46,9 @@ const currentPath = (context: Context): string => {
 
 /** How many videos each row on the home page shows before "See all". */
 const shelfSize = 8;
+
+/** How many videos the "Recently added" row holds. */
+const addedSize = 10;
 
 /** The most pinned videos a device can have checked at once. */
 const maxCheckedIds = 1000;
@@ -102,6 +112,7 @@ export function userRoutes(): Hono {
                     pages={paginate(1, kidPageSize, 0, listLink("/", ""))}
                     hideWatched={hideWatched}
                     here={here}
+                    added={getRecentlyAdded(addedSize, hideWatched)}
                     shelves={{
                         ...getShelves(shelfSize, hideWatched),
                         recent: getRecentlyWatched({ limit: shelfSize, offset: 0 }),
@@ -123,6 +134,7 @@ export function userRoutes(): Hono {
                 pages={pages}
                 hideWatched={hideWatched}
                 here={here}
+                added={channel === "" ? getRecentlyAdded(addedSize, hideWatched) : undefined}
                 recent={channel === "" ? getRecentlyWatched({ limit: shelfSize, offset: 0 }) : undefined}
             />,
         );

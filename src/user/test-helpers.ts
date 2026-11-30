@@ -82,8 +82,10 @@ export function addPublished(count: number): void {
     }
 }
 
+/** The video cards on a page, not counting the "Recently added" row, which repeats videos listed elsewhere. */
 export function cardCount(body: string): number {
-    return body.split("card video-card ").length - 1;
+    const withoutAdded = body.replace(/<section[^>]*data-shelf="standalone".*?<\/section>/gs, "");
+    return withoutAdded.split("card video-card ").length - 1;
 }
 
 export function countOccurrences(text: string, part: string): number {
