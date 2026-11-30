@@ -1,0 +1,26 @@
+{
+    "$schema": "https://unpkg.com/knip@6/schema.json",
+    "entry": ["src/main.ts!", "src/**/*.test.ts", "tests/*.ts"],
+    "project": ["src/**/*.{ts,tsx}!", "tests/**/*.ts"],
+    "includeEntryExports": true,
+    "ignoreExportsUsedInFile": false,
+    "treatConfigHintsAsErrors": true,
+    "treatTagHintsAsErrors": true,
+    "rules": {
+        "files": "error",
+        "dependencies": "error",
+        "devDependencies": "error",
+        "optionalPeerDependencies": "error",
+        "unlisted": "error",
+        "unresolved": "error",
+        "binaries": "error",
+        "exports": "error",
+        "types": "error",
+        "nsExports": "error",
+        "nsTypes": "error",
+        "enumMembers": "error",
+        "namespaceMembers": "error",
+        "duplicates": "error",
+        "cycles": "error"
+    }
+}
