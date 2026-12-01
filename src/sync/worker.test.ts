@@ -13,8 +13,8 @@ import {
     unpinVideo,
 } from "../shared/db/queue.ts";
 import { allowVideo, deleteVideo, getVideo } from "../shared/db/videos.ts";
-import * as downloads from "../shared/ytdlp/download.ts";
 import type { VideoId } from "../shared/ytdlp/types.ts";
+import * as downloads from "./download.ts";
 import { janitor, processCache, processPin, runDownloads } from "./worker.ts";
 
 const neverAborted = new AbortController().signal;

@@ -16,6 +16,7 @@ Tube Stop is a Bun + Hono + `bun:sqlite` app. See `README.md` for what it does a
 ## Rules
 
 - Do not write comments, including JSDoc. `bun run check` fails on any comment in `src/` and `tests/` (`tests/comments.test.ts`). Make the code clear with names and types, and put anything worth knowing about behaviour in a test name.
+- Code in `src/shared` must be used by more than one feature (`admin`, `user`, `sync`, `web`, or the entry files). Code used by one feature lives in that feature's folder. `tests/conventions.test.ts` enforces it.
 - Do not commit unless asked. Commit messages are conventional commits (`feat:`, `fix:`, `chore:`…), because they decide the release version.
 - Do not add dependencies without asking.
 - Never edit an existing database migration in `src/shared/db/`; append a new one.

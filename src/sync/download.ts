@@ -1,6 +1,6 @@
 import { join } from "node:path";
-import { ytdlp } from "./run.ts";
-import type { VideoId } from "./types.ts";
+import { ytdlp } from "../shared/ytdlp/run.ts";
+import type { VideoId } from "../shared/ytdlp/types.ts";
 
 async function download(
     binary: string,

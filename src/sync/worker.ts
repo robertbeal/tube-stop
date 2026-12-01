@@ -16,7 +16,7 @@ import type { Video } from "../shared/db/types.ts";
 import { errorMessage } from "../shared/errors.ts";
 import { logger } from "../shared/logger.ts";
 import { removeMedia } from "../shared/storage.ts";
-import { downloadToCache, downloadToLibrary } from "../shared/ytdlp/download.ts";
+import { downloadToCache, downloadToLibrary } from "./download.ts";
 
 const cacheHeight = 720;
 const pollIntervalMs = 1000;
