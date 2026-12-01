@@ -56,6 +56,12 @@ function messageFrom<Result>(change: () => Result): { ok: true; value: Result } 
     }
 }
 
+type TopicAction = "update" | "delete" | "up" | "down";
+
+function isTopicAction(value: string): value is TopicAction {
+    return value === "update" || value === "delete" || value === "up" || value === "down";
+}
+
 /** The password-protected admin pages. Mount them behind the login middleware. */
 export function adminRoutes(services: Services): Hono<AuthEnv> {
     const routes = new Hono<AuthEnv>();
@@ -165,7 +171,7 @@ export function adminRoutes(services: Services): Hono<AuthEnv> {
     routes.post("/topics/:id/:action", async (context) => {
         const id = parseTopicId(context.req.param("id"));
         const action = context.req.param("action");
-        if (id === undefined || !["update", "delete", "up", "down"].includes(action)) {
+        if (id === undefined || !isTopicAction(action)) {
             return context.notFound();
         }
         const field = await formFields(context);
@@ -176,7 +182,7 @@ export function adminRoutes(services: Services): Hono<AuthEnv> {
                 case "delete":
                     return deleteTopic(id);
                 default:
-                    return moveTopic(id, action as "up" | "down");
+                    return moveTopic(id, action);
             }
         });
         if (!changed.ok) {

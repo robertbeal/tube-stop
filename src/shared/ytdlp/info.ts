@@ -23,9 +23,16 @@ export function parseVideoId(value: string | undefined): VideoId | undefined {
     return value !== undefined && videoIdPattern.test(value) ? (value as VideoId) : undefined;
 }
 
+/** The first of the values that is not missing or empty, as yt-dlp leaves some fields blank rather than out. */
+function firstNonEmpty(...values: (string | undefined)[]): string {
+    return values.find((value) => value !== undefined && value !== "") ?? "";
+}
+
 function publishedAt(info: Info): number {
     const uploadDate = info.upload_date?.replace(compactDate, "$1-$2-$3") ?? "";
-    return Math.trunc(info.timestamp || Date.parse(uploadDate) / 1000) || 0;
+    const timestamp = info.timestamp ?? 0;
+    const seconds = timestamp === 0 ? Date.parse(uploadDate) / 1000 : timestamp;
+    return Number.isNaN(seconds) ? 0 : Math.trunc(seconds);
 }
 
 /** The video, or undefined when yt-dlp gave no valid YouTube video id. */
@@ -39,7 +46,7 @@ export function toVideo(info: Info): Video | undefined {
         title: info.title ?? "",
         channel: {
             id: info.channel_id ?? "",
-            name: info.channel || info.uploader || "",
+            name: firstNonEmpty(info.channel, info.uploader),
         },
         duration: Math.trunc(info.duration ?? 0),
         publishedAt: publishedAt(info),
@@ -47,12 +54,12 @@ export function toVideo(info: Info): Video | undefined {
 }
 
 export function toChannel(info: Info): Channel {
-    const id = info.channel_id || info.entries?.[0]?.channel_id || "";
+    const id = firstNonEmpty(info.channel_id, info.entries?.[0]?.channel_id);
 
     if (id === "") {
         throw new Error("could not determine channel from URL");
     }
 
-    const name = info.channel || info.uploader || (info.title ?? "").replace(videosSuffix, "");
+    const name = firstNonEmpty(info.channel, info.uploader, (info.title ?? "").replace(videosSuffix, ""));
     return { id, name };
 }

@@ -12,7 +12,7 @@ import {
 } from "./types.ts";
 import { queryPage, unwatched, watchableExpression } from "./videos.ts";
 
-type TopicRow = { id: number; slug: string; name: string; emoji: string; color: string };
+type TopicRow = { id: TopicId; slug: string; name: string; emoji: string; color: string };
 
 export const topicColors = ["primary", "success", "info", "warning", "danger", "secondary"] as const;
 
@@ -22,7 +22,7 @@ const reservedSlugs = new Set(["other"]);
 export class TopicRuleError extends Error {}
 
 function toTopic(row: TopicRow): Topic {
-    return { id: row.id as TopicId, slug: row.slug, name: row.name, emoji: row.emoji, color: row.color };
+    return { id: row.id, slug: row.slug, name: row.name, emoji: row.emoji, color: row.color };
 }
 
 const wholeNumber = /^\d+$/u;
@@ -66,7 +66,7 @@ function checkedDetails(name: string, emoji: string, color: string): { name: str
     return {
         name: trimmed,
         emoji: emoji.trim().slice(0, 8),
-        color: (topicColors as readonly string[]).includes(color) ? color : "primary",
+        color: topicColors.find((known) => known === color) ?? "primary",
     };
 }
 
@@ -139,7 +139,13 @@ export function moveTopic(id: TopicId, direction: "up" | "down"): void {
             if (other < 0 || other >= ids.length) {
                 return;
             }
-            [ids[index], ids[other]] = [ids[other] as TopicId, ids[index] as TopicId];
+            const current = ids[index];
+            const neighbour = ids[other];
+            if (current === undefined || neighbour === undefined) {
+                return;
+            }
+            ids[index] = neighbour;
+            ids[other] = current;
             for (const [position, topicId] of ids.entries()) {
                 database.run("UPDATE topics SET position = ? WHERE id = ?", [position + 1, topicId]);
             }
@@ -194,10 +200,9 @@ export function setVideoTopics(youtubeId: VideoId, topicIds: readonly TopicId[])
 export function getChannelTopicIds(): Map<ChannelId, TopicId[]> {
     const topicsOf = new Map<ChannelId, TopicId[]>();
     for (const row of database
-        .query<{ channel_id: number; topic_id: number }, []>("SELECT channel_id, topic_id FROM channel_topics")
+        .query<{ channel_id: ChannelId; topic_id: TopicId }, []>("SELECT channel_id, topic_id FROM channel_topics")
         .all()) {
-        const id = row.channel_id as ChannelId;
-        topicsOf.set(id, [...(topicsOf.get(id) ?? []), row.topic_id as TopicId]);
+        topicsOf.set(row.channel_id, [...(topicsOf.get(row.channel_id) ?? []), row.topic_id]);
     }
     return topicsOf;
 }
@@ -207,15 +212,12 @@ export function getVideoTopicIds(youtubeIds: readonly VideoId[]): Map<VideoId, T
     const wanted = new Set<string>(youtubeIds);
     const topicsOf = new Map<VideoId, TopicId[]>();
     for (const row of database
-        .query<{ video_youtube_id: VideoId; topic_id: number }, []>(
+        .query<{ video_youtube_id: VideoId; topic_id: TopicId }, []>(
             "SELECT video_youtube_id, topic_id FROM video_topics",
         )
         .all()) {
         if (wanted.has(row.video_youtube_id)) {
-            topicsOf.set(row.video_youtube_id, [
-                ...(topicsOf.get(row.video_youtube_id) ?? []),
-                row.topic_id as TopicId,
-            ]);
+            topicsOf.set(row.video_youtube_id, [...(topicsOf.get(row.video_youtube_id) ?? []), row.topic_id]);
         }
     }
     return topicsOf;

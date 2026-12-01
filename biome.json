@@ -132,7 +132,10 @@
                 "noExcessiveNestedBlocks": "error",
                 "noDanglingUnderscore": "error",
                 "noZeroLengthUnit": "error",
-                "useLowercaseTestTitle": "error"
+                "useLowercaseTestTitle": "error",
+                "useStrictBooleanExpressions": "error",
+                "useNullishCoalescing": "error",
+                "noUnsafeTypeAssertion": "error"
             },
             "correctness": {
                 "noNodejsModules": "off",
@@ -174,6 +177,22 @@
                 "rules": {
                     "suspicious": {
                         "noConsole": "off"
+                    }
+                }
+            }
+        },
+        {
+            "includes": [
+                "src/shared/ytdlp/info.ts",
+                "src/shared/db/channels.ts",
+                "src/shared/db/topics.ts",
+                "**/*.test.ts",
+                "tests/**"
+            ],
+            "linter": {
+                "rules": {
+                    "nursery": {
+                        "noUnsafeTypeAssertion": "off"
                     }
                 }
             }

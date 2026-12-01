@@ -90,17 +90,17 @@ export type RequestOptions = {
 
 export function send(environment: Environment, path: string, options: RequestOptions = {}): Promise<Response> {
     const headers = new Headers(options.headers);
-    if (options.cookie) {
+    if (options.cookie !== undefined) {
         headers.set("cookie", options.cookie);
     }
-    if (options.form) {
+    if (options.form !== undefined) {
         headers.set("content-type", "application/x-www-form-urlencoded");
     }
     return Promise.resolve(
         environment.app.request(path, {
-            method: options.method ?? (options.form ? "POST" : "GET"),
+            method: options.method ?? (options.form === undefined ? "GET" : "POST"),
             headers,
-            body: options.form ? new URLSearchParams(options.form).toString() : undefined,
+            body: options.form === undefined ? undefined : new URLSearchParams(options.form).toString(),
         }),
     );
 }
@@ -117,7 +117,7 @@ export async function logIn(environment: Environment): Promise<string> {
         form: { username: adminUsername, password: adminPassword },
     });
     const cookie = sessionCookie(response);
-    if (response.status !== 303 || !cookie) {
+    if (response.status !== 303 || cookie === undefined) {
         throw new Error(`login failed with status ${response.status}`);
     }
     return cookie;

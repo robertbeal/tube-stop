@@ -3,7 +3,7 @@ import { type Channel, type ChannelId, NotFoundError } from "./types.ts";
 import { watchableExpression } from "./videos.ts";
 
 type ChannelRow = {
-    id: number;
+    id: ChannelId;
     youtube_id: string;
     name: string;
     last_synced_at: number;
@@ -34,7 +34,7 @@ export function getChannels(): Channel[] {
      FROM channels c ORDER BY c.name COLLATE NOCASE`)
         .all()
         .map((row) => ({
-            id: row.id as ChannelId,
+            id: row.id,
             youtubeId: row.youtube_id,
             name: row.name,
             lastSyncedAt: row.last_synced_at,

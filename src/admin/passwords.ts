@@ -46,7 +46,7 @@ export function createPasswordHasher(cost: number = defaultCost): PasswordHasher
 
 export async function hashPassword(hasher: PasswordHasher, password: string): Promise<string> {
     const problem = passwordProblem(password);
-    if (problem) {
+    if (problem !== undefined) {
         throw new PasswordRuleError(problem);
     }
     return await Bun.password.hash(password, { algorithm: "bcrypt", cost: hasher.cost });

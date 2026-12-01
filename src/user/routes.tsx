@@ -91,7 +91,7 @@ export function userRoutes(): Hono {
     const watchableVideo = (context: Context): Video | null => {
         const id = parseVideoId(context.req.param("id"));
         const video = id === undefined ? null : getVideo(id);
-        return video?.watchable ? video : null;
+        return video?.watchable === true ? video : null;
     };
 
     const script = Bun.file(playerScript);
@@ -255,7 +255,7 @@ export function userRoutes(): Hono {
         const videos = [...new Set(asked)].flatMap((raw) => {
             const id = parseVideoId(raw);
             const video = id === undefined ? null : getVideo(id);
-            return video?.watchable ? [video] : [];
+            return video?.watchable === true ? [video] : [];
         });
         const topics = getTopicSlugsOf(videos.map((video) => video.youtubeId));
         return context.json(

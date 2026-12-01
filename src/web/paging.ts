@@ -45,10 +45,14 @@ export function paginate(requested: number, size: number, total: number, link: (
 /** Builds page URLs under `path`, keeping the channel filter. */
 export function listLink(path: string, channel: string): (page: number) => string {
     return (page) => {
-        const query = new URLSearchParams([
-            ...(channel === "" ? [] : [["channel", channel] as [string, string]]),
-            ...(page > 1 ? [["page", String(page)] as [string, string]] : []),
-        ]).toString();
+        const parameters: [string, string][] = [];
+        if (channel !== "") {
+            parameters.push(["channel", channel]);
+        }
+        if (page > 1) {
+            parameters.push(["page", String(page)]);
+        }
+        const query = new URLSearchParams(parameters).toString();
         return query === "" ? path : `${path}?${query}`;
     };
 }
