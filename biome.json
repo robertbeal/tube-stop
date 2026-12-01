@@ -1,7 +1,7 @@
 {
     "$schema": "https://biomejs.dev/schemas/2.6.7/schema.json",
     "files": {
-        "includes": ["src/**", "tests/**", "*.json", "!src/web/static", "!src/user/player.js"]
+        "includes": ["src/**", "tests/**", "*.json", "!src/web/static/bootstrap.min.css", "!src/web/static/icons"]
     },
     "formatter": {
         "indentStyle": "space",
@@ -62,7 +62,8 @@
                     "options": {
                         "max": 5
                     }
-                }
+                },
+                "useWhile": "off"
             },
             "nursery": {
                 "noFloatingPromises": "error",
@@ -190,6 +191,30 @@
                 "rules": {
                     "suspicious": {
                         "noMisplacedAssertion": "off"
+                    }
+                }
+            }
+        },
+        {
+            "includes": ["src/web/static/**/*.js", "src/user/player.js"],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "useDomQuerySelector": "off",
+                        "useGlobalThis": "off"
+                    },
+                    "complexity": {
+                        "noExcessiveCognitiveComplexity": "off"
+                    }
+                }
+            }
+        },
+        {
+            "includes": ["src/web/static/style.css"],
+            "linter": {
+                "rules": {
+                    "complexity": {
+                        "noImportantStyles": "off"
                     }
                 }
             }
