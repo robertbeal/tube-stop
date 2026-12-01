@@ -2,11 +2,10 @@ import { describe, expect, spyOn, test } from "bun:test";
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import { allow, buildEnvironment, type Environment, logIn, send } from "../../tests/harness.ts";
-import { advanceTime, testVideoId } from "../../tests/helpers.ts";
+import { advanceTime, defined, testVideoId } from "../../tests/helpers.ts";
 import { getChannels, insertChannel, markChannelSynced } from "../shared/db/channels.ts";
 import { claimDownload, failDownload, pinVideo } from "../shared/db/queue.ts";
 import { createTopic, getChannelTopicIds, getTopics, getVideoTopicIds } from "../shared/db/topics.ts";
-import type { ChannelId } from "../shared/db/types.ts";
 import * as videoQueries from "../shared/db/videos.ts";
 import { allowVideo, getVideo, getWatchableVideos, insertVideo } from "../shared/db/videos.ts";
 import * as storage from "../shared/storage.ts";
@@ -549,7 +548,7 @@ describe("topics", () => {
         ]);
         const response = await send(environment, `/admin/channels/${channel?.id}/topics`, { cookie, form });
         expect(response.status).toBe(303);
-        expect(getChannelTopicIds().get(channel?.id as ChannelId)).toEqual([a.id, b.id]);
+        expect(getChannelTopicIds().get(defined(channel).id)).toEqual([a.id, b.id]);
 
         await send(environment, `/admin/videos/${videoId}/topics`, {
             cookie,

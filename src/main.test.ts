@@ -25,15 +25,18 @@ function freePort(): number {
 async function environmentFor(port: string): Promise<Record<string, string>> {
     const directory = await temporaryDirectory();
     const stub = await stubYtDlp("exit 1");
+    const inherited = Object.fromEntries(
+        Object.entries(process.env).flatMap(([name, value]) => (value === undefined ? [] : [[name, value]])),
+    );
     return {
-        ...process.env,
+        ...inherited,
         PORT: port,
         HOST: "127.0.0.1",
         DATA_DIR: join(directory, "data"),
         MEDIA_DIR: join(directory, "media"),
         CACHE_DIR: join(directory, "cache"),
         YTDLP_BIN: stub.binary,
-    } as Record<string, string>;
+    };
 }
 
 function start(env: Record<string, string>, ...commandArguments: string[]): Child {

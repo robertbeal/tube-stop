@@ -1,6 +1,6 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import { join } from "node:path";
-import { stubYtDlp, temporaryDirectory, testVideoId } from "../../tests/helpers.ts";
+import { defined, stubYtDlp, temporaryDirectory, testVideoId } from "../../tests/helpers.ts";
 import { config } from "../shared/config.ts";
 import * as channelQueries from "../shared/db/channels.ts";
 import { getChannels, insertChannel } from "../shared/db/channels.ts";
@@ -107,7 +107,7 @@ describe("syncChannels", () => {
         insertChannel("UC1", "Piano Guy");
         config.ytdlpBin = (await ytDlpPrinting(listing)).binary;
         await syncChannels(neverAborted);
-        channelQueries.deleteChannel(getChannels()[0]?.id as Channel["id"]);
+        channelQueries.deleteChannel(defined(getChannels()[0]).id);
         insertChannel("UC1", "Piano Guy");
 
         const withUpload = listing.replace('"entries":[', '"entries":[{"id":"freshvideo1","title":"Fresh"},');

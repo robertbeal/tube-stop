@@ -14,7 +14,12 @@ const wholeNumber = /^\d+$/u;
 
 /** The one way to make a `ChannelId` from text: anything that is not a whole number gives undefined. */
 export function parseChannelId(value: string | undefined): ChannelId | undefined {
-    return value !== undefined && wholeNumber.test(value) ? (Number(value) as ChannelId) : undefined;
+    const id = value !== undefined && wholeNumber.test(value) ? Number(value) : undefined;
+    return id !== undefined && isChannelId(id) ? id : undefined;
+}
+
+function isChannelId(value: number): value is ChannelId {
+    return Number.isSafeInteger(value);
 }
 
 /** Allows a channel, or renames it if it is already allowed. */

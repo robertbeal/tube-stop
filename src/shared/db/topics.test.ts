@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { alphabetically } from "../../../tests/helpers.ts";
+import { alphabetically, defined, testChannelId, testTopicId } from "../../../tests/helpers.ts";
 import { getChannels, insertChannel } from "./channels.ts";
 import { everything, idsOf, newVideo, raw } from "./test-helpers.ts";
 import {
@@ -18,11 +18,11 @@ import {
     TopicRuleError,
     updateTopic,
 } from "./topics.ts";
-import { type ChannelId, NotFoundError, type TopicId } from "./types.ts";
+import { NotFoundError } from "./types.ts";
 import { allowVideo, blockVideo, deleteVideo, insertVideo } from "./videos.ts";
 
 const channelRowId = (youtubeId: string) =>
-    getChannels().find((channel) => channel.youtubeId === youtubeId)?.id as ChannelId;
+    defined(getChannels().find((channel) => channel.youtubeId === youtubeId)).id;
 
 describe("topics", () => {
     test("topics are added at the end, with an address made from the name", () => {
@@ -48,15 +48,15 @@ describe("topics", () => {
         const topic = createTopic("Music", "", "primary");
         updateTopic(topic.id, "Songs", "🎵", "danger");
         expect(getTopics()).toEqual([{ ...topic, name: "Songs", emoji: "🎵", color: "danger" }]);
-        expect(() => updateTopic(999 as TopicId, "x", "", "primary")).toThrow(NotFoundError);
+        expect(() => updateTopic(testTopicId(999), "x", "", "primary")).toThrow(NotFoundError);
     });
 
     test("topics can be moved up and down", () => {
         const [a, b, c] = ["A", "B", "C"].map((name) => createTopic(name, "", "primary"));
-        moveTopic(c?.id as TopicId, "up");
-        moveTopic(a?.id as TopicId, "up");
+        moveTopic(defined(c).id, "up");
+        moveTopic(defined(a).id, "up");
         expect(getTopics().map((topic) => topic.name)).toEqual(["A", "C", "B"]);
-        moveTopic(b?.id as TopicId, "down");
+        moveTopic(defined(b).id, "down");
         expect(getTopics().map((topic) => topic.name)).toEqual(["A", "C", "B"]);
     });
 });
@@ -77,9 +77,9 @@ describe("tagging", () => {
         insertChannel("UC1", "Chan");
         const video = newVideo("UC1");
         insertVideo(video);
-        expect(() => setChannelTopics(channelRowId("UC1"), [999 as TopicId])).toThrow(NotFoundError);
-        expect(() => setChannelTopics(999 as never, [topic.id])).toThrow(NotFoundError);
-        expect(() => setVideoTopics(video.youtubeId, [999 as TopicId])).toThrow(NotFoundError);
+        expect(() => setChannelTopics(channelRowId("UC1"), [testTopicId(999)])).toThrow(NotFoundError);
+        expect(() => setChannelTopics(testChannelId(999), [topic.id])).toThrow(NotFoundError);
+        expect(() => setVideoTopics(video.youtubeId, [testTopicId(999)])).toThrow(NotFoundError);
         expect(() => setVideoTopics(newVideo("UC1").youtubeId, [topic.id])).toThrow(NotFoundError);
     });
 

@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { advanceTime, randomVideoId, testStartSeconds } from "../../../tests/helpers.ts";
-import type { VideoId } from "../ytdlp/types.ts";
+import { advanceTime, defined, randomVideoId, testStartSeconds } from "../../../tests/helpers.ts";
 import { deleteChannel, getWatchableChannels, insertChannel } from "./channels.ts";
 import { claimDownload, finishDownload, pinVideo } from "./queue.ts";
 import { cacheFile, channelIdOf, everything, idsOf, keepFile, newVideo, videoOf } from "./test-helpers.ts";
@@ -291,7 +290,7 @@ describe("paging and ordering", () => {
         const videos = addNumberedVideos(randomVideoId(), 10);
         const page = getWatchableVideos("", { limit: 4, offset: 4 });
         expect(page.total).toBe(10);
-        expect(idsOf(page.videos)).toEqual([5, 4, 3, 2].map((index) => videos[index]?.youtubeId) as VideoId[]);
+        expect(idsOf(page.videos)).toEqual([5, 4, 3, 2].map((index) => defined(videos[index]).youtubeId));
     });
 
     test("a page beyond the end is empty but the total is reported", async () => {
@@ -314,8 +313,9 @@ describe("paging and ordering", () => {
             insertVideo(video);
         }
         const [oldest, newest, middle] = synced.map((video) => video.youtubeId);
-        expect([oldest, newest, middle]).not.toContain(undefined);
-        expect(idsOf(getWatchableVideos("", everything).videos)).toEqual([newest, middle, oldest] as VideoId[]);
+        expect(idsOf(getWatchableVideos("", everything).videos)).toEqual(
+            [newest, middle, oldest].map((id) => defined(id)),
+        );
     });
 
     test("videos without a date follow dated ones, latest synced first", async () => {

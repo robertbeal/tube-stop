@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { randomVideoId, testStartSeconds } from "../../../tests/helpers.ts";
+import { randomVideoId, testChannelId, testStartSeconds } from "../../../tests/helpers.ts";
 import { deleteChannel, getChannels, insertChannel, markChannelSynced } from "./channels.ts";
 import { claimCache, finishCache, requestCache } from "./queue.ts";
 import { cacheFile, channelIdOf, keepFile, newVideo, videoOf } from "./test-helpers.ts";
-import { type ChannelId, NotFoundError } from "./types.ts";
+import { NotFoundError } from "./types.ts";
 import { allowVideo, blockVideo, insertVideo } from "./videos.ts";
 
 describe("channels", () => {
@@ -81,6 +81,6 @@ describe("removing a channel", () => {
     });
 
     test("an unknown channel reports not found", async () => {
-        expect(() => deleteChannel(424_242 as ChannelId)).toThrow(NotFoundError);
+        expect(() => deleteChannel(testChannelId(424_242))).toThrow(NotFoundError);
     });
 });

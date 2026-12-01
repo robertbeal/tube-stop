@@ -663,11 +663,15 @@ describe("videos a device has pinned", () => {
         watchedAt: number;
         topics: string[];
     };
-    const check = async (environment: Awaited<ReturnType<typeof buildEnvironment>>, ids: string[]) =>
-        (await (await send(environment, `/api/offline?ids=${ids.join(",")}`)).json()) as {
-            maxBytes: number;
-            videos: Entry[];
-        };
+    const check = async (
+        environment: Awaited<ReturnType<typeof buildEnvironment>>,
+        ids: string[],
+    ): Promise<{ maxBytes: number; videos: Entry[] }> => {
+        const body: { maxBytes: number; videos: Entry[] } = JSON.parse(
+            await (await send(environment, `/api/offline?ids=${ids.join(",")}`)).text(),
+        );
+        return body;
+    };
 
     test("says which may still be watched, what they are, and the limit", async () => {
         const environment = await buildEnvironment();

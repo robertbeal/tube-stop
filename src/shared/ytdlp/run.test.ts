@@ -27,8 +27,9 @@ describe("ytdlp", () => {
         const stub = await stubYtDlp(`head -c 2000 /dev/zero | tr '\\0' 'a' >&2; echo THE-END >&2; exit 1`);
         const failure = await ytdlp(stub.binary, [], neverAborted).catch((error: Error) => error);
         expect(failure).toBeInstanceOf(Error);
-        expect((failure as Error).message).toEndWith("THE-END");
-        expect((failure as Error).message.length).toBeLessThan(600);
+        const message = failure instanceof Error ? failure.message : "";
+        expect(message).toEndWith("THE-END");
+        expect(message.length).toBeLessThan(600);
     });
 
     test("a binary that does not exist is an error", async () => {

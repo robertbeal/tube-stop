@@ -29,7 +29,12 @@ const wholeNumber = /^\d+$/u;
 
 /** The one way to make a `TopicId` from text: anything that is not a whole number gives undefined. */
 export function parseTopicId(value: string | undefined): TopicId | undefined {
-    return value !== undefined && wholeNumber.test(value) ? (Number(value) as TopicId) : undefined;
+    const id = value !== undefined && wholeNumber.test(value) ? Number(value) : undefined;
+    return id !== undefined && isTopicId(id) ? id : undefined;
+}
+
+function isTopicId(value: number): value is TopicId {
+    return Number.isSafeInteger(value);
 }
 
 /** Topics in the order the admin arranged them. */

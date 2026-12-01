@@ -2,6 +2,9 @@ import { setSystemTime } from "bun:test";
 import { chmod, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { parseChannelId } from "../src/shared/db/channels.ts";
+import { parseTopicId } from "../src/shared/db/topics.ts";
+import type { ChannelId, TopicId } from "../src/shared/db/types.ts";
 import { parseVideoId } from "../src/shared/ytdlp/info.ts";
 import type { VideoId } from "../src/shared/ytdlp/types.ts";
 
@@ -58,6 +61,39 @@ export function testVideoId(value: string): VideoId {
         throw new Error(`"${value}" is not a valid video id`);
     }
     return id;
+}
+
+/** A channel row number for a test, such as one that does not exist. */
+export function testChannelId(value: number): ChannelId {
+    const id = parseChannelId(String(value));
+    if (id === undefined) {
+        throw new Error(`${value} is not a valid channel id`);
+    }
+    return id;
+}
+
+/** A topic row number for a test, such as one that does not exist. */
+export function testTopicId(value: number): TopicId {
+    const id = parseTopicId(String(value));
+    if (id === undefined) {
+        throw new Error(`${value} is not a valid topic id`);
+    }
+    return id;
+}
+
+/** The value, or a failed test when it is missing. */
+export function defined<Value>(value: Value | undefined): Value {
+    if (value === undefined) {
+        throw new Error("expected a value, but it was missing");
+    }
+    return value;
+}
+
+/** A stand-in for the global `fetch`, which also carries the `preconnect` that Bun adds to it. */
+export function fetchStub(
+    handler: (input: string | URL | Request, init?: RequestInit) => Promise<Response>,
+): typeof fetch {
+    return Object.assign(handler, { preconnect: fetch.preconnect });
 }
 
 /** A random 11-character video id, as YouTube uses. */

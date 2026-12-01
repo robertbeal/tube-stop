@@ -8,12 +8,12 @@ describe("the web app manifest", () => {
         const environment = await buildEnvironment();
 
         const response = await send(environment, "/manifest.webmanifest");
-        const manifest = (await response.json()) as {
+        const manifest: {
             name: string;
             start_url: string;
             display: string;
             icons: { src: string; sizes: string; purpose: string }[];
-        };
+        } = JSON.parse(await response.text());
 
         expect(response.headers.get("content-type")).toBe("application/manifest+json");
         expect(manifest).toMatchObject({ name: "Tube Stop", start_url: "/", display: "standalone" });

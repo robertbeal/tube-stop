@@ -138,7 +138,7 @@ describe("parseVideoId", () => {
     test.each<string>(["abcdefghijk", "ABCDEFGHIJK", "0123456789_", "-_-_-_-_-_-", "dQw4w9WgXcQ"])(
         "accepts the YouTube id %p",
         (value) => {
-            expect(parseVideoId(value)).toBe(value as never);
+            expect(String(parseVideoId(value))).toBe(value);
         },
     );
 

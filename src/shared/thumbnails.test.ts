@@ -1,7 +1,7 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { testVideoId } from "../../tests/helpers.ts";
+import { fetchStub, testVideoId } from "../../tests/helpers.ts";
 import { downloadThumbnail, removeThumbnail, thumbnailDir } from "./thumbnails.ts";
 
 const neverAborted = new AbortController().signal;
@@ -17,11 +17,13 @@ function jpeg(): Response {
 /** Replaces the global fetch with a stand-in for YouTube's image server that records the URLs it was asked for. */
 function imageServer(handler: Handler = jpeg) {
     const requested: string[] = [];
-    spyOn(globalThis, "fetch").mockImplementation((async (input: string, init?: RequestInit) => {
-        const request = new Request(input, init);
-        requested.push(request.url);
-        return handler(request);
-    }) as typeof fetch);
+    spyOn(globalThis, "fetch").mockImplementation(
+        fetchStub(async (input, init) => {
+            const request = input instanceof Request ? input : new Request(String(input), init);
+            requested.push(request.url);
+            return handler(request);
+        }),
+    );
     return { requested };
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { Page, VideoPage } from "../shared/db/types.ts";
+import { testVideoId } from "../../tests/helpers.ts";
+import type { Page, Video, VideoPage } from "../shared/db/types.ts";
 import { listLink, loadPage, paginate, requestedPage } from "./paging.ts";
 
 const pageUrl = (page: number) => `/list?page=${page}`;
@@ -91,9 +92,32 @@ describe("listLink", () => {
 });
 
 describe("loadPage", () => {
-    const allVideos = Array.from({ length: 25 }, (_, index) => ({ youtubeId: `video${index}` }));
+    const allVideos = Array.from(
+        { length: 25 },
+        (_, index): Video => ({
+            youtubeId: testVideoId(String(index).padStart(11, "v")),
+            channelYoutubeId: "UC1",
+            channelName: "Channel",
+            title: `Video ${index}`,
+            duration: 60,
+            rule: "inherit",
+            pinned: false,
+            filePath: "",
+            downloadStatus: "none",
+            downloadError: "",
+            cacheStatus: "none",
+            cachePath: "",
+            cacheError: "",
+            lastPlayedAt: 0,
+            playCount: 0,
+            watchedAt: 0,
+            publishedAt: 0,
+            channelAllowed: true,
+            watchable: true,
+        }),
+    );
     const fetchPage = (page: Page): VideoPage => ({
-        videos: allVideos.slice(page.offset, page.offset + page.limit) as unknown as VideoPage["videos"],
+        videos: allVideos.slice(page.offset, page.offset + page.limit),
         total: allVideos.length,
     });
 

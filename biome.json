@@ -182,22 +182,6 @@
             }
         },
         {
-            "includes": [
-                "src/shared/ytdlp/info.ts",
-                "src/shared/db/channels.ts",
-                "src/shared/db/topics.ts",
-                "**/*.test.ts",
-                "tests/**"
-            ],
-            "linter": {
-                "rules": {
-                    "nursery": {
-                        "noUnsafeTypeAssertion": "off"
-                    }
-                }
-            }
-        },
-        {
             "includes": ["**/*.d.ts"],
             "linter": {
                 "rules": {

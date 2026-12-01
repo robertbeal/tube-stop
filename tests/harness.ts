@@ -11,6 +11,7 @@ import * as resolveModule from "../src/shared/ytdlp/resolve.ts";
 import type { Resolved, VideoId } from "../src/shared/ytdlp/types.ts";
 import * as syncModule from "../src/sync/sync.ts";
 import { createApp } from "../src/web/app.tsx";
+import { fetchStub } from "./helpers.ts";
 
 export const adminUsername = "parent";
 export const adminPassword = "correct horse battery";
@@ -58,12 +59,14 @@ export async function buildEnvironment(options: EnvironmentOptions = {}): Promis
     spyOn(syncModule, "syncChannels").mockImplementation(async () => {
         triggers.sync += 1;
     });
-    spyOn(globalThis, "fetch").mockImplementation((async (input: string | URL | Request) => {
-        imageServer.requests.push(String(input));
-        return imageServer.failing
-            ? new Response("nope", { status: 500 })
-            : new Response("JPEG", { headers: { "content-type": "image/jpeg" } });
-    }) as typeof fetch);
+    spyOn(globalThis, "fetch").mockImplementation(
+        fetchStub(async (input) => {
+            imageServer.requests.push(String(input));
+            return imageServer.failing
+                ? new Response("nope", { status: 500 })
+                : new Response("JPEG", { headers: { "content-type": "image/jpeg" } });
+        }),
+    );
 
     const app = createApp({ hasher, sessionLifetimeMs: options.sessionLifetimeMs });
     return {

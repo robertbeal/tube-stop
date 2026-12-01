@@ -20,7 +20,11 @@ const videosSuffix = / - Videos$/u;
 
 /** The one way to make a `VideoId`: anything that is not a YouTube video id gives undefined. */
 export function parseVideoId(value: string | undefined): VideoId | undefined {
-    return value !== undefined && videoIdPattern.test(value) ? (value as VideoId) : undefined;
+    return value !== undefined && isVideoId(value) ? value : undefined;
+}
+
+function isVideoId(value: string): value is VideoId {
+    return videoIdPattern.test(value);
 }
 
 /** The first of the values that is not missing or empty, as yt-dlp leaves some fields blank rather than out. */
