@@ -21,7 +21,7 @@ const crossOriginProtection = createMiddleware(async (context, next) => {
     const methods = new Set(["GET", "HEAD", "OPTIONS"]);
 
     if (methods.has(context.req.method)) {
-        return next();
+        return await next();
     }
     const site = context.req.header("sec-fetch-site");
     const origin = context.req.header("origin");
@@ -30,7 +30,7 @@ const crossOriginProtection = createMiddleware(async (context, next) => {
             ? origin === undefined || URL.parse(origin)?.host === context.req.header("host")
             : site === "same-origin" || site === "none";
 
-    return sameOrigin ? next() : context.text("cross-origin request rejected", 403);
+    return sameOrigin ? await next() : context.text("cross-origin request rejected", 403);
 });
 
 function withDefaults(options: AppOptions): Services {

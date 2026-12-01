@@ -22,8 +22,10 @@ function passwordProblem(password: string): string | undefined {
     return undefined;
 }
 
+const bcryptPrefix = /^\$2[abxy]\$(\d\d)\$/u;
+
 function costOf(hash: string): number | undefined {
-    const match = /^\$2[abxy]\$(\d\d)\$/.exec(hash);
+    const match = bcryptPrefix.exec(hash);
     return match ? Number(match[1]) : undefined;
 }
 
@@ -47,7 +49,7 @@ export async function hashPassword(hasher: PasswordHasher, password: string): Pr
     if (problem) {
         throw new PasswordRuleError(problem);
     }
-    return Bun.password.hash(password, { algorithm: "bcrypt", cost: hasher.cost });
+    return await Bun.password.hash(password, { algorithm: "bcrypt", cost: hasher.cost });
 }
 
 /**

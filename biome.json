@@ -37,7 +37,6 @@
                 "useExportsLast": "off",
                 "useNamedCaptureGroup": "off",
                 "useNamingConvention": "off",
-                "useUnicodeRegex": "off",
                 "useConsistentTestIt": {
                     "level": "error",
                     "options": {
@@ -50,8 +49,7 @@
                 "noExplicitAny": "error",
                 "noLeakedRender": "off",
                 "noUnknownAttribute": "off",
-                "useBaseline": "off",
-                "useAwait": "off"
+                "useBaseline": "off"
             },
             "complexity": {
                 "noForEach": "error",
@@ -145,9 +143,7 @@
                 "noImgElement": "off",
                 "noSyncScripts": "off",
                 "useSolidForComponent": "off",
-                "noAwaitInLoops": "off",
-                "noNamespaceImport": "off",
-                "useTopLevelRegex": "off"
+                "noNamespaceImport": "off"
             },
             "security": {
                 "noSecrets": "off"
@@ -205,6 +201,9 @@
                     },
                     "complexity": {
                         "noExcessiveCognitiveComplexity": "off"
+                    },
+                    "performance": {
+                        "noAwaitInLoops": "off"
                     }
                 }
             }
@@ -215,6 +214,43 @@
                 "rules": {
                     "complexity": {
                         "noImportantStyles": "off"
+                    }
+                }
+            }
+        },
+        {
+            "includes": ["**/*.test.ts", "tests/**", "**/test-helpers.ts"],
+            "linter": {
+                "rules": {
+                    "performance": {
+                        "useTopLevelRegex": "off",
+                        "noAwaitInLoops": "off"
+                    },
+                    "style": {
+                        "useUnicodeRegex": "off"
+                    },
+                    "suspicious": {
+                        "useAwait": "off"
+                    }
+                }
+            }
+        },
+        {
+            "includes": ["src/sync/sync.ts", "src/sync/worker.ts"],
+            "linter": {
+                "rules": {
+                    "performance": {
+                        "noAwaitInLoops": "off"
+                    }
+                }
+            }
+        },
+        {
+            "includes": ["src/web/static/offline.js"],
+            "linter": {
+                "rules": {
+                    "performance": {
+                        "useTopLevelRegex": "off"
                     }
                 }
             }

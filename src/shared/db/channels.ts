@@ -10,9 +10,11 @@ type ChannelRow = {
     video_count: number;
 };
 
+const wholeNumber = /^\d+$/u;
+
 /** The one way to make a `ChannelId` from text: anything that is not a whole number gives undefined. */
 export function parseChannelId(value: string | undefined): ChannelId | undefined {
-    return value !== undefined && /^\d+$/.test(value) ? (Number(value) as ChannelId) : undefined;
+    return value !== undefined && wholeNumber.test(value) ? (Number(value) as ChannelId) : undefined;
 }
 
 /** Allows a channel, or renames it if it is already allowed. */

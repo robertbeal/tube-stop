@@ -14,15 +14,17 @@ export type Info = {
     entries?: Info[];
 };
 
+const videoIdPattern = /^[A-Za-z0-9_-]{11}$/u;
+const compactDate = /^(\d{4})(\d{2})(\d{2})$/u;
+const videosSuffix = / - Videos$/u;
+
 /** The one way to make a `VideoId`: anything that is not a YouTube video id gives undefined. */
 export function parseVideoId(value: string | undefined): VideoId | undefined {
-    const pattern = /^[A-Za-z0-9_-]{11}$/;
-
-    return value !== undefined && pattern.test(value) ? (value as VideoId) : undefined;
+    return value !== undefined && videoIdPattern.test(value) ? (value as VideoId) : undefined;
 }
 
 function publishedAt(info: Info): number {
-    const uploadDate = info.upload_date?.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3") ?? "";
+    const uploadDate = info.upload_date?.replace(compactDate, "$1-$2-$3") ?? "";
     return Math.trunc(info.timestamp || Date.parse(uploadDate) / 1000) || 0;
 }
 
@@ -51,6 +53,6 @@ export function toChannel(info: Info): Channel {
         throw new Error("could not determine channel from URL");
     }
 
-    const name = info.channel || info.uploader || (info.title ?? "").replace(/ - Videos$/, "");
+    const name = info.channel || info.uploader || (info.title ?? "").replace(videosSuffix, "");
     return { id, name };
 }

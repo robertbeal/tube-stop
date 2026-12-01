@@ -25,9 +25,11 @@ function toTopic(row: TopicRow): Topic {
     return { id: row.id as TopicId, slug: row.slug, name: row.name, emoji: row.emoji, color: row.color };
 }
 
+const wholeNumber = /^\d+$/u;
+
 /** The one way to make a `TopicId` from text: anything that is not a whole number gives undefined. */
 export function parseTopicId(value: string | undefined): TopicId | undefined {
-    return value !== undefined && /^\d+$/.test(value) ? (Number(value) as TopicId) : undefined;
+    return value !== undefined && wholeNumber.test(value) ? (Number(value) as TopicId) : undefined;
 }
 
 /** Topics in the order the admin arranged them. */
@@ -48,9 +50,9 @@ export function getTopicBySlug(slug: string): Topic | null {
 function slugify(name: string): string {
     return name
         .toLowerCase()
-        .replace(/&/g, " and ")
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "");
+        .replace(/&/gu, " and ")
+        .replace(/[^a-z0-9]+/gu, "-")
+        .replace(/^-+|-+$/gu, "");
 }
 
 function checkedDetails(name: string, emoji: string, color: string): { name: string; emoji: string; color: string } {

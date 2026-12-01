@@ -21,8 +21,10 @@ const pollMs = 2000; // how often to ask whether the server has finished getting
 const readyWaitMs = 4 * 60 * 1000; // after this, try again the next time the app is opened
 const maxThumbnails = 100; // pictures to fetch ahead for one page of videos
 
-const pagePath = /^\/(?:(?:topic|watch)\/[^/]+|other|watched)?$/;
-const reportPath = /^\/api\/videos\/[\w-]{11}\/(?:played|watched)$/;
+const pagePath = /^\/(?:(?:topic|watch)\/[^/]+|other|watched)?$/u;
+const reportPath = /^\/api\/videos\/[\w-]{11}\/(?:played|watched)$/u;
+const watchPath = /^\/watch\/([\w-]+)$/u;
+const rangeHeader = /^bytes=(\d*)-(\d*)$/u;
 
 self.addEventListener("install", (event) => {
     event.waitUntil(
@@ -95,7 +97,7 @@ async function page(event) {
 
 const escapeHtml = (text) =>
     String(text).replace(
-        /[&<>"']/g,
+        /[&<>"']/gu,
         (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
     );
 
@@ -122,7 +124,7 @@ setInterval(check, 5000);
 
 // What a video page shows when it was never kept: the video's picture and name, and that it cannot play.
 async function unkeptPage(url) {
-    const watch = /^\/watch\/([\w-]+)$/.exec(url.pathname);
+    const watch = watchPath.exec(url.pathname);
     if (watch === null) {
         return shellPage(
             "Tube Stop",
@@ -178,7 +180,7 @@ async function part(request, kept) {
     const blob = await kept.blob();
     const { size } = blob;
     const headers = { "Content-Type": kept.headers.get("Content-Type") || "video/mp4", "Accept-Ranges": "bytes" };
-    const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("Range") ?? "");
+    const range = rangeHeader.exec(request.headers.get("Range") ?? "");
     if (range === null || (range[1] === "" && range[2] === "")) {
         return new Response(blob, { status: 200, headers: { ...headers, "Content-Length": String(size) } });
     }

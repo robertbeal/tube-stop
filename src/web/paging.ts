@@ -17,9 +17,11 @@ export type Pagination = {
     nextUrl: string;
 };
 
+const wholeNumber = /^\d+$/u;
+
 /** Reads the page number from a query value; anything invalid means page 1. */
 export function requestedPage(raw: string | undefined): number {
-    const number = /^\d+$/.test(raw ?? "") ? Number(raw) : 0;
+    const number = wholeNumber.test(raw ?? "") ? Number(raw) : 0;
     return number < 1 ? 1 : Math.min(number, maxPageNumber);
 }
 

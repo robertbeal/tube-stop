@@ -36,7 +36,7 @@ import { IndexPage, TopicPage, WatchPage } from "./views.tsx";
 const hideWatchedCookie = "tubestop_hide_watched";
 
 /** Where the "hide watched" button may send the child back to: a path on this site, with an optional query. */
-const localPath = /^\/(?:[\w.~%-]+(?:\/[\w.~%-]+)*)?(?:\?[\w.~%&=+-]*)?$/;
+const localPath = /^\/(?:[\w.~%-]+(?:\/[\w.~%-]+)*)?(?:\?[\w.~%&=+-]*)?$/u;
 
 const hidingWatched = (context: Context): boolean => getCookie(context, hideWatchedCookie) === "1";
 
@@ -54,7 +54,7 @@ const addedSize = 10;
 /** The most pinned videos a device can have checked at once. */
 const maxCheckedIds = 1000;
 
-async function exists(path: string): Promise<boolean> {
+function exists(path: string): Promise<boolean> {
     return stat(path).then(
         () => true,
         () => false,

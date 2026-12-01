@@ -93,7 +93,7 @@ export function recordLoginFailure(limiter: LoginLimiter): void {
 
 /** Typed codes are forgiving: case, spaces and the dash do not matter. */
 export function normaliseCode(typed: string): string {
-    return typed.toUpperCase().replace(/[ -]/g, "");
+    return typed.toUpperCase().replace(/[ -]/gu, "");
 }
 
 /**
@@ -129,10 +129,12 @@ export function clearSetupCode(setupCode: SetupCode): void {
     setupCode.code = "";
 }
 
+const backslashOrLineBreak = /[\\\r\n]/u;
+
 /** Returns `next` if it is a page inside the admin area, and "/admin" otherwise, so the login form cannot send someone to another site. */
 export function safeNext(next: string): string {
     const fallback = "/admin";
-    if (!next.startsWith(fallback) || /[\\\r\n]/.test(next)) {
+    if (!next.startsWith(fallback) || backslashOrLineBreak.test(next)) {
         return fallback;
     }
     const rest = next.slice(fallback.length);
@@ -149,6 +151,9 @@ export function safeNext(next: string): string {
 
 const maxUsernameLength = 64;
 
+// biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are exactly what is being refused
+const controlCharacters = /[\u0000-\u001f\u007f-\u009f]/u;
+
 /** A message for the user if `username` (already trimmed) cannot be used for a new account, or undefined if it is fine. */
 export function usernameProblem(username: string): string | undefined {
     if (username === "") {
@@ -157,8 +162,7 @@ export function usernameProblem(username: string): string | undefined {
     if ([...username].length > maxUsernameLength) {
         return `The username can be at most ${maxUsernameLength} characters.`;
     }
-    // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are exactly what is being refused
-    if (/[\u0000-\u001f\u007f-\u009f]/.test(username)) {
+    if (controlCharacters.test(username)) {
         return "The username cannot contain control characters.";
     }
     return undefined;

@@ -2,12 +2,14 @@ import { stat } from "node:fs/promises";
 
 type ByteRange = { start: number; end: number } | "unsatisfiable" | undefined;
 
+const rangeHeader = /^bytes=(\d*)-(\d*)$/u;
+
 /**
  * Reads a single `Range: bytes=...` header against a file of `size` bytes. Undefined means
  * there is no usable range, so the whole file is served; multiple ranges are not supported.
  */
 export function parseRange(header: string | null, size: number): ByteRange {
-    const match = /^bytes=(\d*)-(\d*)$/.exec(header ?? "");
+    const match = rangeHeader.exec(header ?? "");
     if (match === null || (match[1] === "" && match[2] === "")) {
         return undefined;
     }

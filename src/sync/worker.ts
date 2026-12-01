@@ -147,7 +147,7 @@ async function evict(video: Video): Promise<void> {
     clearCache(video.youtubeId);
 }
 
-async function fileSize(path: string): Promise<number | undefined> {
+function fileSize(path: string): Promise<number | undefined> {
     return stat(path).then(
         (info) => info.size,
         () => undefined,

@@ -20,8 +20,8 @@ const manifest = {
 /** A fingerprint of everything the worker keeps, so a changed file makes the browser install a new worker. */
 async function buildId(files: string[]): Promise<string> {
     const hasher = new Bun.CryptoHasher("sha256");
-    for (const path of files) {
-        hasher.update(await Bun.file(path).bytes());
+    for (const contents of await Promise.all(files.map((path) => Bun.file(path).bytes()))) {
+        hasher.update(contents);
     }
     return hasher.digest("hex").slice(0, 16);
 }

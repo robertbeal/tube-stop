@@ -119,9 +119,11 @@
         return wrapper;
     }
 
+    const topicLink = /^\/topic\/([^/?]+)/u;
+
     // What part of the collection a list of videos shows: a topic, the videos with none, the watched ones, a channel.
     function contextOfLink(href) {
-        const topic = /^\/topic\/([^/?]+)/.exec(href);
+        const topic = topicLink.exec(href);
         if (topic) {
             return { kind: "topic", slug: decodeURIComponent(topic[1]) };
         }

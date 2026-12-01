@@ -103,7 +103,7 @@ export function authRoutes(services: Services): {
         const user = sessionUser(context);
         if (user !== null) {
             context.set("user", user);
-            return next();
+            return await next();
         }
         if (countUsers() === 0) {
             return context.redirect(setupPath, 303);

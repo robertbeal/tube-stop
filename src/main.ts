@@ -7,7 +7,7 @@ async function main(): Promise<void> {
     const [command] = process.argv.slice(2);
 
     if (command === undefined) {
-        return serve();
+        return await serve();
     }
 
     if (command === "reset-admin") {

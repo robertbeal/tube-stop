@@ -24,8 +24,10 @@ const maxSessionDays = 400; // browsers refuse cookies that last longer
 
 const unitMilliseconds: Record<string, number> = { ms: 1, s: 1000, m: 60_000, h: 3_600_000 };
 
+const wholeNumber = /^\d+$/u;
+
 function positiveInteger(raw: string): number | undefined {
-    const number = /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
+    const number = wholeNumber.test(raw) ? Number(raw) : Number.NaN;
     return Number.isSafeInteger(number) && number > 0 ? number : undefined;
 }
 
@@ -46,7 +48,7 @@ function sessionDays(raw: string): number | undefined {
 
 /** Parses durations such as "30m", "1h" or "1h30m". Returns milliseconds. */
 export function parseDuration(raw: string): number | undefined {
-    const pieces = [...raw.matchAll(/(\d+(?:\.\d+)?)(ms|s|m|h)/g)];
+    const pieces = [...raw.matchAll(/(\d+(?:\.\d+)?)(ms|s|m|h)/gu)];
     if (pieces.length === 0 || pieces.map((piece) => piece[0]).join("") !== raw) {
         return undefined;
     }
