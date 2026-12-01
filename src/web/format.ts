@@ -1,4 +1,3 @@
-/** Formats a length in seconds as m:ss or h:mm:ss. Empty when unknown. */
 export function formatDuration(seconds: number): string {
     if (seconds <= 0) {
         return "";
@@ -10,7 +9,6 @@ export function formatDuration(seconds: number): string {
     return hours > 0 ? `${hours}:${pad(minutes)}:${pad(remainder)}` : `${minutes}:${pad(remainder)}`;
 }
 
-/** Formats a size in IEC units with one decimal, such as "1.5 KiB". */
 export function humanBytes(byteCount: number): string {
     const units = ["KiB", "MiB", "GiB", "TiB", "PiB"];
     if (byteCount < 1024) {
@@ -24,17 +22,13 @@ function pluralAgo(count: number, unit: string): string {
     return count === 1 ? `1 ${unit} ago` : `${count} ${unit}s ago`;
 }
 
-/**
- * Describes how long before now a unix time (seconds) was, in the largest sensible unit:
- * "never" for 0, then "just now", "5 minutes ago", "3 hours ago", "2 days ago".
- */
 export function timeAgo(unixSeconds: number): string {
     if (unixSeconds === 0) {
         return "never";
     }
     const elapsedSeconds = Date.now() / 1000 - unixSeconds;
     if (elapsedSeconds < 60) {
-        return "just now"; // includes times slightly in the future from clock differences
+        return "just now";
     }
     if (elapsedSeconds < 3600) {
         return pluralAgo(Math.floor(elapsedSeconds / 60), "minute");

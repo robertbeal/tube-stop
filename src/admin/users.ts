@@ -16,7 +16,6 @@ export function countUsers(): number {
     return database.query<{ total: number }, []>("SELECT COUNT(*) AS total FROM users").get()?.total ?? 0;
 }
 
-/** Creates the initial admin account, but only if none exists. The check and the insert are one transaction. */
 export function createFirstUser(username: string, passwordHash: string): User {
     return database
         .transaction(() => {
@@ -33,7 +32,6 @@ export function createFirstUser(username: string, passwordHash: string): User {
         .immediate();
 }
 
-/** Finds an account by username, ignoring case. */
 export function getUserByUsername(username: string): User | null {
     const row = database
         .query<UserRow, [string]>("SELECT id, username, password_hash FROM users WHERE username = ?")
@@ -53,7 +51,6 @@ export function updatePassword(id: number, passwordHash: string): void {
     }
 }
 
-/** Removes the admin account (to recover from a forgotten password). Returns how many were removed. */
 export function deleteUsers(): number {
     return database.run("DELETE FROM users").changes;
 }

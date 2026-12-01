@@ -49,11 +49,6 @@ export function toVideo(row: VideoRow): Video {
     };
 }
 
-/**
- * The SQL condition for "the child may watch this video": explicitly allowed, or inheriting
- * from an allowed channel (so blocked videos are excluded). `qualifier` is the table alias
- * to prefix columns with; UPDATE ... RETURNING needs none.
- */
 export function watchableFor(qualifier: string): string {
     const prefix = qualifier === "" ? "" : `${qualifier}.`;
     return `(${prefix}rule = 'allow' OR (${prefix}rule = 'inherit' AND EXISTS (SELECT 1 FROM channels c WHERE c.youtube_id = ${prefix}channel_yt_id)))`;
@@ -63,7 +58,6 @@ const channelAllowedExpression = "EXISTS (SELECT 1 FROM channels c WHERE c.youtu
 
 export const watchableExpression = watchableFor("v");
 
-/** The condition for a video the child has not watched yet, for the table alias `qualifier`. */
 export function unwatchedFor(qualifier: string): string {
     return `${qualifier}.watched_at = 0`;
 }
@@ -75,10 +69,8 @@ export const videoColumns = `v.youtube_id, v.channel_yt_id, v.channel_name, v.ti
   v.last_played_at, v.play_count, v.watched_at, v.published_at,
   ${channelAllowedExpression} AS channel_allowed, ${watchableExpression} AS watchable`;
 
-// Videos with a known publish date come first, newest first; the rest follow in the order they were added.
 const newestFirst = "ORDER BY v.published_at DESC, v.id DESC";
 
-/** Adds a video found by channel sync. An existing video keeps its rule and details; only a previously unknown publish date is filled in. */
 export function insertVideo(video: NewVideo): void {
     database.run(
         `INSERT INTO videos (youtube_id, channel_yt_id, channel_name, title, duration, published_at, rule)
@@ -89,7 +81,6 @@ export function insertVideo(video: NewVideo): void {
     );
 }
 
-/** Explicitly allows a single video, regardless of its channel, and stamps when. */
 export function allowVideo(video: NewVideo): void {
     database.run(
         `INSERT INTO videos (youtube_id, channel_yt_id, channel_name, title, duration, published_at, rule, added_at)
@@ -109,7 +100,6 @@ export function allowVideo(video: NewVideo): void {
     );
 }
 
-/** Hides a video from the child, even if its channel is allowed. */
 export function blockVideo(youtubeId: VideoId): void {
     const { changes } = database.run("UPDATE videos SET rule = 'block' WHERE youtube_id = ?", [youtubeId]);
     if (changes === 0) {
@@ -117,7 +107,6 @@ export function blockVideo(youtubeId: VideoId): void {
     }
 }
 
-/** Reverses `block`: back to the channel's rule, or to an explicit allow if its channel is not allowed. */
 export function unblockVideo(youtubeId: VideoId): void {
     database.run(
         `UPDATE videos SET rule = CASE
@@ -151,7 +140,6 @@ export function queryPage(
     return { videos: rows.map(toVideo), total: total?.total ?? 0 };
 }
 
-/** One page of the videos the child may watch, newest published first, optionally for one channel. */
 export function getWatchableVideos(channelYoutubeId: string, page: Page, hideWatched = false): VideoPage {
     const visible = hideWatched ? `${watchableExpression} AND ${unwatched}` : watchableExpression;
     return channelYoutubeId === ""
@@ -159,12 +147,10 @@ export function getWatchableVideos(channelYoutubeId: string, page: Page, hideWat
         : queryPage(`${visible} AND v.channel_yt_id = ?`, [channelYoutubeId], page);
 }
 
-/** One page of the videos the child may watch and has watched, the most recently watched first. */
 export function getRecentlyWatched(page: Page): VideoPage {
     return queryPage(`${watchableExpression} AND v.watched_at > 0`, [], page, "ORDER BY v.watched_at DESC, v.id DESC");
 }
 
-/** The videos added most recently, newest first: see `markNewestAdded` and `allowVideo` for what counts. */
 export function getRecentlyAdded(limit: number, hideWatched = false): Video[] {
     const visible = hideWatched ? `${watchableExpression} AND ${unwatched}` : watchableExpression;
     return database
@@ -176,11 +162,6 @@ export function getRecentlyAdded(limit: number, hideWatched = false): Video[] {
         .map(toVideo);
 }
 
-/**
- * Counts the newest watchable video of a channel as added now, so that a channel an admin adds shows one
- * video in the recently added list rather than all of them. What an earlier addition of the channel left
- * behind is cleared first, so that a channel allowed again does not appear twice. Videos allowed on their own keep their date.
- */
 export function markNewestAdded(channelYoutubeId: string): void {
     database
         .transaction(() => {
@@ -197,17 +178,12 @@ export function markNewestAdded(channelYoutubeId: string): void {
         .immediate();
 }
 
-/**
- * One page of the videos an admin needs to see. Without a channel filter these are videos
- * that are explicitly allowed, blocked, pinned or downloading; with one, every video of that channel.
- */
 export function getAdminVideos(channelYoutubeId: string, page: Page): VideoPage {
     return channelYoutubeId === ""
         ? queryPage("(v.rule != 'inherit' OR v.pinned = 1 OR v.download_status != 'none')", [], page)
         : queryPage("v.channel_yt_id = ?", [channelYoutubeId], page);
 }
 
-/** Counts a play and stamps the last-played time used for cache eviction. */
 export function recordPlay(youtubeId: VideoId): void {
     database.run("UPDATE videos SET play_count = play_count + 1, last_played_at = ? WHERE youtube_id = ?", [
         Math.floor(Date.now() / 1000),
@@ -215,7 +191,6 @@ export function recordPlay(youtubeId: VideoId): void {
     ]);
 }
 
-/** Records that the child watched most of a video. The first time is kept: later reports change nothing. */
 export function markWatched(youtubeId: VideoId): void {
     const found = database.query("SELECT 1 FROM videos WHERE youtube_id = ?").get(youtubeId) !== null;
     if (!found) {
@@ -227,18 +202,12 @@ export function markWatched(youtubeId: VideoId): void {
     ]);
 }
 
-/** Clears the watched mark, so the video looks new again. */
 export function unmarkWatched(youtubeId: VideoId): void {
     if (database.run("UPDATE videos SET watched_at = 0 WHERE youtube_id = ?", [youtubeId]).changes === 0) {
         throw new NotFoundError();
     }
 }
 
-/**
- * Takes a video away from the child for good. A video of an allowed channel is blocked (and
- * its files cleared) so channel sync cannot bring it back; any other video is deleted
- * outright. A download in flight is discarded by the worker when it finishes.
- */
 export function deleteVideo(youtubeId: VideoId): Removal {
     return database
         .transaction(() => {

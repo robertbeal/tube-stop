@@ -18,13 +18,10 @@ import { logger } from "../shared/logger.ts";
 import { removeMedia } from "../shared/storage.ts";
 import { downloadToCache, downloadToLibrary } from "../shared/ytdlp/download.ts";
 
-/** Watch-once copies are always fetched at this height. */
 const cacheHeight = 720;
-/** How often the download loops look for queued work. Looking costs one small query. */
 const pollIntervalMs = 1000;
 const janitorIntervalMs = 60 * 60 * 1000;
 
-/** Runs the pin and cache loops and the hourly janitor until `signal` aborts and the loops have stopped. */
 export async function runDownloads(signal: AbortSignal): Promise<void> {
     resetDownloading();
     await Promise.all([
@@ -34,11 +31,11 @@ export async function runDownloads(signal: AbortSignal): Promise<void> {
     ]);
 }
 
-/** Keeps processing while there is work, then waits a moment before looking again. */
 async function loop(signal: AbortSignal, processNext: () => Promise<boolean>): Promise<void> {
     while (!signal.aborted) {
-        while (await processNext().catch((error) => logFailure(error))) {
-            // more work is queued
+        let more = true;
+        while (more) {
+            more = await processNext().catch((error) => logFailure(error));
         }
         await delay(pollIntervalMs, undefined, { signal }).catch(() => undefined);
     }
@@ -56,7 +53,6 @@ async function janitorLoop(signal: AbortSignal): Promise<void> {
     }
 }
 
-/** Downloads the next queued pinned video. False when there was nothing to do or the loop should pause. */
 export async function processPin(signal: AbortSignal): Promise<boolean> {
     if (signal.aborted) {
         return false;
@@ -72,7 +68,7 @@ export async function processPin(signal: AbortSignal): Promise<boolean> {
         if (kept) {
             logger.info(`download: pinned ${id} -> ${path}`);
         } else {
-            await discard(config.mediaDir, path); // unpinned or removed while downloading
+            await discard(config.mediaDir, path);
         }
     } catch (error) {
         logger.error(`download: ${id} failed: ${errorMessage(error)}`);
@@ -84,7 +80,6 @@ export async function processPin(signal: AbortSignal): Promise<boolean> {
     return true;
 }
 
-/** Downloads the next queued watch-once copy. False when there was nothing to do or the loop should pause. */
 export async function processCache(signal: AbortSignal): Promise<boolean> {
     if (signal.aborted) {
         return false;
@@ -98,7 +93,7 @@ export async function processCache(signal: AbortSignal): Promise<boolean> {
         const path = await downloadToCache(config.ytdlpBin, id, config.cacheDir, cacheHeight, signal);
         const stored = finishCache(id, path);
         if (!stored) {
-            await discard(config.cacheDir, path); // removed while downloading
+            await discard(config.cacheDir, path);
         }
     } catch (error) {
         logger.error(`cache: ${id} failed: ${errorMessage(error)}`);
@@ -117,10 +112,6 @@ async function discard(root: string, path: string): Promise<void> {
     }
 }
 
-/**
- * Evicts cached copies that are redundant (the video is pinned and downloaded), stale (not
- * played within the TTL), or over the size budget (least recently played first).
- */
 export async function janitor(): Promise<void> {
     const inspected = await Promise.all(
         getCacheEntries().map(async (video) => ({ video, size: await fileSize(video.cachePath) })),
@@ -131,7 +122,7 @@ export async function janitor(): Promise<void> {
     const survivors = present.filter((entry) => !expired.includes(entry));
 
     for (const { video } of vanished) {
-        clearCache(video.youtubeId); // the file vanished: fetch again on the next play
+        clearCache(video.youtubeId);
     }
     const toEvict = [...expired, ...overBudget(survivors, config.cacheMaxBytes)];
     await Promise.all(toEvict.map(({ video }) => evict(video)));
@@ -159,7 +150,6 @@ type SizedEntry = {
     size: number;
 };
 
-/** The entries to evict, from the front of the list (least recently played), to bring the total within the budget. */
 function overBudget(entries: SizedEntry[], maxBytes: number): SizedEntry[] {
     const total = entries.reduce((sum, { size }) => sum + size, 0);
     return entries.reduce<{ remaining: number; evict: SizedEntry[] }>(

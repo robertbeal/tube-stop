@@ -8,7 +8,6 @@ import { runDownloads } from "./sync/worker.ts";
 import { createApp } from "./web/app.tsx";
 
 export async function serve(): Promise<void> {
-    // Other users (such as a Jellyfin container) need to read the media folders.
     await Promise.all(
         [config.mediaDir, config.cacheDir].map((directory) => mkdir(directory, { recursive: true, mode: 0o755 })),
     );
@@ -19,7 +18,7 @@ export async function serve(): Promise<void> {
         hostname: config.host,
         port: config.port,
         fetch: app.fetch,
-        idleTimeout: 120, // resolving a pasted URL can take a while without sending anything
+        idleTimeout: 120,
     });
     logger.info(`listening on ${server.url} (media: ${config.mediaDir})`);
 
@@ -33,7 +32,7 @@ export async function serve(): Promise<void> {
     });
 
     await stopped;
-    await server.stop(true); // close idle keep-alive connections too, or shutdown would wait for them
-    await workers; // workers stop before the database closes
+    await server.stop(true);
+    await workers;
     database.close();
 }

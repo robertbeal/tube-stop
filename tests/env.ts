@@ -1,4 +1,3 @@
-// Runs before anything else, so the app's config singleton reads these when it is first imported.
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

@@ -5,7 +5,6 @@ import { config } from "../config.ts";
 import { errorMessage } from "../errors.ts";
 import { migrations } from "./schema.ts";
 
-/** Opens (creating if needed) the database file and brings its schema up to date. */
 export function openDatabase(path: string): Database {
     const database = new Database(path, { create: true, strict: true });
     database.run("PRAGMA busy_timeout = 5000");
@@ -34,7 +33,6 @@ function migrate(connection: Database): void {
 
 function openDatabaseInDataDir(): Database {
     try {
-        // Other users (such as a Jellyfin container) need to read the media folders, hence the mode.
         mkdirSync(config.dataDir, { recursive: true, mode: 0o755 });
         return openDatabase(join(config.dataDir, "tubestop.db"));
     } catch (error) {
@@ -47,5 +45,4 @@ function openDatabaseInDataDir(): Database {
     }
 }
 
-/** The app's database. It is opened when this module is first imported, and shared by everything that imports it. */
 export const database = openDatabaseInDataDir();

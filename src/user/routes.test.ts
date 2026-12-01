@@ -130,7 +130,6 @@ describe("watching", () => {
 
         const body = await (await send(environment, `/watch/${videoId}`)).text();
 
-        // Where the browser refuses autoplay, Firefox for Android draws a second play button over ours.
         expect(body).not.toContain("autoplay");
     });
 

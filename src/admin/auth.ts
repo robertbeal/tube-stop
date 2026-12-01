@@ -7,17 +7,13 @@ export const setupPath = "/admin/setup";
 
 const maxFailedLogins = 5;
 const failedLoginWindowMs = 60 * 1000;
-const codeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no look-alikes (0/O, 1/I); 32 symbols divide 256 evenly
+const codeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 type Session = {
     userId: number;
     expiresAt: number;
 };
 
-/**
- * Remembers which admin login tokens are valid and whose they are. It lives in memory, so a
- * restart logs everyone out, which for a single admin just means logging in again.
- */
 export type Sessions = {
     byToken: Map<string, Session>;
     lifetimeMs: number;
@@ -25,13 +21,12 @@ export type Sessions = {
 
 export const createSessions = (lifetimeMs: number): Sessions => ({ byToken: new Map(), lifetimeMs });
 
-/** Starts a session for a user and returns its random token and when it expires. */
 export function createSession(sessions: Sessions, userId: number): { token: string; expiresAt: number } {
     const token = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
     const now = Date.now();
     for (const [existing, session] of sessions.byToken) {
         if (now >= session.expiresAt) {
-            sessions.byToken.delete(existing); // keeps the map from growing forever
+            sessions.byToken.delete(existing);
         }
     }
     const expiresAt = now + sessions.lifetimeMs;
@@ -39,7 +34,6 @@ export function createSession(sessions: Sessions, userId: number): { token: stri
     return { token, expiresAt };
 }
 
-/** The user a token belongs to, if the session has not expired or been removed. */
 export function lookupSession(sessions: Sessions, token: string): number | undefined {
     const session = sessions.byToken.get(token);
     if (session === undefined) {
@@ -56,7 +50,6 @@ export function removeSession(sessions: Sessions, token: string): void {
     sessions.byToken.delete(token);
 }
 
-/** Ends every session of a user except the one identified by `keep`. */
 export function removeOtherSessions(sessions: Sessions, userId: number, keep: string): void {
     for (const [token, session] of sessions.byToken) {
         if (session.userId === userId && token !== keep) {
@@ -65,11 +58,6 @@ export function removeOtherSessions(sessions: Sessions, userId: number, keep: st
     }
 }
 
-/**
- * Refuses further attempts once too many wrong passwords or setup codes have been entered
- * within a short window. It counts every failure together rather than per device, because
- * behind a home network all devices can look the same.
- */
 export type LoginLimiter = {
     failures: number[];
 };
@@ -81,7 +69,6 @@ const recentFailures = (limiter: LoginLimiter): number[] => {
     return limiter.failures.filter((failure) => failure > cutoff);
 };
 
-/** Whether attempts are currently being refused. */
 export function isLoginBlocked(limiter: LoginLimiter): boolean {
     limiter.failures = recentFailures(limiter);
     return limiter.failures.length >= maxFailedLogins;
@@ -91,20 +78,14 @@ export function recordLoginFailure(limiter: LoginLimiter): void {
     limiter.failures = [...recentFailures(limiter), Date.now()];
 }
 
-/** Typed codes are forgiving: case, spaces and the dash do not matter. */
 export function normaliseCode(typed: string): string {
     return typed.toUpperCase().replace(/[ -]/gu, "");
 }
 
-/**
- * The one-time code that proves whoever is creating the first admin account can read the
- * app's log. It exists only in memory and is cleared once setup succeeds.
- */
 export type SetupCode = {
     code: string;
 };
 
-/** The setup code, created (and printed to the log) if there is none. */
 export function currentSetupCode(setupCode: SetupCode): string {
     if (setupCode.code === "") {
         setupCode.code = Array.from(
@@ -118,7 +99,6 @@ export function currentSetupCode(setupCode: SetupCode): string {
     return setupCode.code;
 }
 
-/** Compares a typed code with the current one in constant time. */
 export function setupCodeMatches(setupCode: SetupCode, typed: string): boolean {
     const wanted = Buffer.from(currentSetupCode(setupCode));
     const given = Buffer.from(normaliseCode(typed));
@@ -131,7 +111,6 @@ export function clearSetupCode(setupCode: SetupCode): void {
 
 const backslashOrLineBreak = /[\\\r\n]/u;
 
-/** Returns `next` if it is a page inside the admin area, and "/admin" otherwise, so the login form cannot send someone to another site. */
 export function safeNext(next: string): string {
     const fallback = "/admin";
     if (!next.startsWith(fallback) || backslashOrLineBreak.test(next)) {
@@ -139,7 +118,7 @@ export function safeNext(next: string): string {
     }
     const rest = next.slice(fallback.length);
     if (rest !== "" && !rest.startsWith("/") && !rest.startsWith("?")) {
-        return fallback; // not /adminx
+        return fallback;
     }
     const parsed = URL.parse(next, "http://placeholder.invalid");
     if (parsed === null || parsed.host !== "placeholder.invalid") {
@@ -151,10 +130,8 @@ export function safeNext(next: string): string {
 
 const maxUsernameLength = 64;
 
-// biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are exactly what is being refused
-const controlCharacters = /[\u0000-\u001f\u007f-\u009f]/u;
+const controlCharacters = /\p{Cc}/u;
 
-/** A message for the user if `username` (already trimmed) cannot be used for a new account, or undefined if it is fine. */
 export function usernameProblem(username: string): string | undefined {
     if (username === "") {
         return "Choose a username.";

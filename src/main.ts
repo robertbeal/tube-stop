@@ -1,7 +1,7 @@
 import { resetAdmin } from "./admin/reset.ts";
 import { serve } from "./serve.ts";
 import { errorMessage } from "./shared/errors.ts";
-import "./shared/config.ts"; // checks the environment first, and exits with a message if it is invalid
+import "./shared/config.ts";
 
 async function main(): Promise<void> {
     const [command] = process.argv.slice(2);

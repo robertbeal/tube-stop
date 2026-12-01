@@ -1,7 +1,17 @@
 import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
 import { loadConfig, parseDuration } from "./config.ts";
 
 const day = 24 * 60 * 60 * 1000;
+
+async function pathsLoadedWith(env: Record<string, string>): Promise<{ dataDir: string; mediaDir: string }> {
+    const child = Bun.spawn(
+        ["bun", "-e", 'import { config } from "./src/shared/config.ts"; console.log(JSON.stringify(config));'],
+        { env: { ...Bun.env, ...env }, stdout: "pipe", stderr: "pipe" },
+    );
+    const paths: { dataDir: string; mediaDir: string } = JSON.parse(await new Response(child.stdout).text());
+    return paths;
+}
 
 describe("loadConfig", () => {
     test("applies defaults when nothing is set", () => {
@@ -61,11 +71,17 @@ describe("loadConfig", () => {
         expect(config.dataDir).toBe("./data");
     });
 
+    test("makes the paths absolute, because they are stored in the database and must not depend on where the app was started", async () => {
+        const config = await pathsLoadedWith({ DATA_DIR: "relative-data", MEDIA_DIR: "relative-media" });
+        expect(config.dataDir).toBe(join(process.cwd(), "relative-data"));
+        expect(config.mediaDir).toBe(join(process.cwd(), "relative-media"));
+    });
+
     test("ignores a leftover ADMIN_PASSWORD because accounts are created in the browser", () => {
         expect(() => loadConfig({ ADMIN_PASSWORD: "left-over-from-before" })).not.toThrow();
     });
 
-    test("accepts the largest valid port and session length", () => {
+    test("accepts the largest port, and a session of 400 days, the longest a browser keeps a cookie", () => {
         const config = loadConfig({ PORT: "65535", ADMIN_SESSION_DAYS: "400" });
         expect(config.port).toBe(65_535);
         expect(config.sessionLifetimeMs).toBe(400 * day);

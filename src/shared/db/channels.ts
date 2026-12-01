@@ -12,7 +12,6 @@ type ChannelRow = {
 
 const wholeNumber = /^\d+$/u;
 
-/** The one way to make a `ChannelId` from text: anything that is not a whole number gives undefined. */
 export function parseChannelId(value: string | undefined): ChannelId | undefined {
     const id = value !== undefined && wholeNumber.test(value) ? Number(value) : undefined;
     return id !== undefined && isChannelId(id) ? id : undefined;
@@ -22,7 +21,6 @@ function isChannelId(value: number): value is ChannelId {
     return Number.isSafeInteger(value);
 }
 
-/** Allows a channel, or renames it if it is already allowed. */
 export function insertChannel(youtubeId: string, name: string): void {
     database.run(
         `INSERT INTO channels (youtube_id, name) VALUES (?, ?)
@@ -31,7 +29,6 @@ export function insertChannel(youtubeId: string, name: string): void {
     );
 }
 
-/** Allowed channels by name, with the number of non-blocked videos known for each. */
 export function getChannels(): Channel[] {
     return database
         .query<ChannelRow, []>(`SELECT c.id, c.youtube_id, c.name, c.last_synced_at,
@@ -47,11 +44,6 @@ export function getChannels(): Channel[] {
         }));
 }
 
-/**
- * Stops allowing a channel. Its videos become hidden unless individually allowed, and their
- * watch-once cache entries are cleared: the returned paths are the cache files for the
- * caller to delete. Pinned files are left alone.
- */
 export function deleteChannel(id: ChannelId): string[] {
     return database
         .transaction(() => {
@@ -86,7 +78,6 @@ export function markChannelSynced(youtubeId: string): void {
     ]);
 }
 
-/** Channels that have at least one watchable video. */
 export function getWatchableChannels(): Pick<Channel, "youtubeId" | "name">[] {
     return database
         .query<

@@ -1,13 +1,7 @@
-// Makes the child's pages work without the server, and lets the child pin videos to this device.
-// The service worker (/sw.js) keeps pages and pinned videos; this script tells it when to refresh them,
-// notices when the server cannot be reached, and draws what depends on this device: the pin button, the pinned
-// badges, and the "Pinned only" view. Without a connection the pages stay as they were; only playing a video
-// that is not pinned fails.
 (() => {
     const root = document.documentElement;
     const filterKey = "tubestop-pinned-only";
 
-    // Browsers that block site data throw instead of answering; the settings are then just not remembered.
     const read = (key) => {
         try {
             return localStorage.getItem(key);
@@ -19,12 +13,13 @@
         try {
             localStorage.setItem(key, value);
         } catch {
-            /* not remembered */
+            return false;
         }
+        return true;
     };
 
     if (!("serviceWorker" in navigator && "caches" in window)) {
-        root.classList.remove("pinned-only"); // set early by the page, to avoid a flash of the whole list
+        root.classList.remove("pinned-only");
         return;
     }
 
@@ -37,14 +32,13 @@
     const recheckMs = 15 * 1000;
 
     let worker = null;
-    let ready = false; // the worker has said what is pinned
+    let ready = false;
     let pins = [];
     let full = new Set();
     let offline = false;
     let pinnedOnly = read(filterKey) === "1";
     let viewKey = "";
 
-    // Only the pages that list videos have the button, and so a pinned-only view.
     const filterButton = document.getElementById("pinnedToggle");
 
     const make = (tag, className, text) => {
@@ -76,7 +70,6 @@
     statusBadge.hidden = true;
     document.body.append(statusBadge);
 
-    // The bar across the top that says there is no connection. It is the only place that says so.
     const bar = make("div", "connection-bar text-bg-primary");
     bar.setAttribute("role", "status");
     const barInner = make("div", "connection-bar-inner");
@@ -85,8 +78,6 @@
     bar.append(barInner);
     document.body.prepend(bar);
     new ResizeObserver(() => root.style.setProperty("--connection-bar-height", `${bar.offsetHeight}px`)).observe(bar);
-
-    // ---- the "Pinned only" view: drawn here, because each device has its own pins
 
     function pinnedCard(pin, tag, wrapperClass) {
         const wrapper = make(tag, wrapperClass);
@@ -121,7 +112,6 @@
 
     const topicLink = /^\/topic\/([^/?]+)/u;
 
-    // What part of the collection a list of videos shows: a topic, the videos with none, the watched ones, a channel.
     function contextOfLink(href) {
         const topic = topicLink.exec(href);
         if (topic) {
@@ -157,7 +147,6 @@
 
     const hidingWatched = () => document.querySelector(".hide-watched-form input[name='hide']")?.value === "0";
 
-    // The pinned videos that belong in a list, in the order the server would give them.
     function pinnedIn(context) {
         const hide = hidingWatched() && context.kind !== "watched";
         const newest = (a, b) =>
@@ -167,8 +156,6 @@
         return pins.filter((pin) => isIn(pin, context) && !(hide && pin.watchedAt > 0)).sort(newest);
     }
 
-    // The page's own lists are left where they are, hidden by the stylesheet; this stands in for them, built from
-    // the same sections but with only the pinned videos.
     function renderPinnedView() {
         if (!(pinnedOnly && filterButton)) {
             root.classList.remove("pinned-only");
@@ -177,7 +164,7 @@
             return;
         }
         if (!(ready && main)) {
-            return; // until the device says what is pinned, the page stays as the page set it
+            return;
         }
         root.classList.add("pinned-only");
         const key = JSON.stringify([
@@ -241,8 +228,6 @@
         render();
     });
 
-    // ---- badges, the pin button, and what to say without a connection
-
     function badgeText(pin) {
         if (pin.state === "saved") {
             return "📌 Pinned";
@@ -269,7 +254,6 @@
         }
     }
 
-    // The hide-watched button changes a setting on the server.
     function renderServerButtons() {
         if (offline && !bar.classList.contains("is-visible")) {
             barText.textContent = "📡 No connection. Only pinned videos will play.";
@@ -363,14 +347,10 @@
                 channel: pinButton.dataset.channel,
                 duration: Number(pinButton.dataset.duration),
             });
-            // Asked from a tap, so the browser may offer to keep the data from being cleared when space runs short.
             navigator.storage?.persist?.().catch(() => undefined);
         }
     });
 
-    // ---- getting ready for the connection to go
-
-    // Tells the device what the page shows, so that every video listed can be opened later without the server.
     function remember(from) {
         const videos = [...from.querySelectorAll("a.video-card[data-title]")].map((card) => ({
             id: card.dataset.videoId,
@@ -391,8 +371,6 @@
         }
     }
 
-    // The main lists (each topic, the rest, and the watched) are kept as well as the page, so that all of the
-    // collection can be looked at, not just what was opened. Only their first page; the rest when they are visited.
     async function keepLists() {
         if (!onHomePage || offline || Date.now() - (Number(read(listsKey)) || 0) < listsEveryMs) {
             return;
@@ -415,8 +393,6 @@
         }
     }
 
-    // Asking how much room the server allows doubles as the check that it can be reached: a server that is
-    // down behind a proxy answers with an error, and one that is out of reach does not answer at all.
     async function checkServer() {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 6000);
@@ -444,7 +420,6 @@
         if (wasOffline && reachable) {
             window.dispatchEvent(new Event("tubestop:reachable"));
         }
-        // Downloading while a video plays would slow it down: the watch page only sends reports and checks the pins.
         post({ type: "sync", reachable, downloads: !onWatchPage });
         remember(document);
         void keepLists();
@@ -459,7 +434,6 @@
         }
     });
 
-    // If the device never answers, show everything rather than nothing.
     setTimeout(() => {
         if (!ready) {
             root.classList.remove("pinned-only");
@@ -473,7 +447,6 @@
             worker = registration.active;
             window.addEventListener("online", sync);
             window.addEventListener("offline", sync);
-            // A connection can come back without the browser noticing, when only the server was out of reach.
             setInterval(() => offline && sync(), recheckMs);
             return sync();
         })

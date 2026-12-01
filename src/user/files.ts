@@ -4,10 +4,6 @@ type ByteRange = { start: number; end: number } | "unsatisfiable" | undefined;
 
 const rangeHeader = /^bytes=(\d*)-(\d*)$/u;
 
-/**
- * Reads a single `Range: bytes=...` header against a file of `size` bytes. Undefined means
- * there is no usable range, so the whole file is served; multiple ranges are not supported.
- */
 export function parseRange(header: string | null, size: number): ByteRange {
     const match = rangeHeader.exec(header ?? "");
     if (match === null || (match[1] === "" && match[2] === "")) {
@@ -16,15 +12,11 @@ export function parseRange(header: string | null, size: number): ByteRange {
     const [first, last] = [match[1] ?? "", match[2] ?? ""];
     const range =
         first === ""
-            ? { start: Math.max(0, size - Number(last)), end: size - 1 } // the final N bytes
+            ? { start: Math.max(0, size - Number(last)), end: size - 1 }
             : { start: Number(first), end: last === "" ? size - 1 : Math.min(Number(last), size - 1) };
     return range.start >= size || range.start > range.end ? "unsatisfiable" : range;
 }
 
-/**
- * Serves a file with Range support (so seeking works) and conditional requests. Anything
- * unreadable is a 404; callers decide which paths are allowed.
- */
 export async function serveFile(
     request: Request,
     path: string,

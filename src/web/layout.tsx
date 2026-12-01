@@ -4,11 +4,8 @@ import type { Child, FC, PropsWithChildren } from "hono/jsx";
 type LayoutProps = {
     title: string;
     navbar?: Child;
-    /** Extra elements for the page's <head>. */
     head?: Child;
-    /** A button to go back, shown in place of the app's name. */
     back?: { href: string; label: string };
-    /** Make the page installable and usable without the server: for the child's pages, not the admin's. */
     offline?: boolean;
 };
 

@@ -1,6 +1,3 @@
-/* The video player. Controls sit over the video on a dark fade, so they stay readable on any picture,
-   and every button is at least 48px square. */
-
 .player-frame {
     max-width: calc(75vh * 16 / 9);
     margin-inline: auto;
@@ -24,7 +21,6 @@
     background: #000;
 }
 
-/* Taps on the picture play or pause it. */
 .player-surface {
     position: absolute;
     inset: 0;
@@ -142,7 +138,6 @@
     height: 44px;
 }
 
-/* One play button, whose icon follows what pressing it will do. */
 .player .icon-pause,
 .player .icon-replay,
 .player .icon-exit {
@@ -170,7 +165,6 @@
     display: block;
 }
 
-/* The back arrow appears over the picture only where the page's own top bar is hidden. */
 .player-back {
     display: none;
     width: auto;
@@ -202,7 +196,6 @@
     height: 3rem;
 }
 
-/* The track is drawn here, behind the input: played part, then the looped section. */
 .player-seek-track::before {
     content: "";
     position: absolute;
@@ -247,7 +240,6 @@
     background: #fff;
 }
 
-/* Speed and looping, in a sheet that slides up from the bottom of the screen. */
 .player-settings {
     position: fixed;
     inset-inline: 0;
@@ -288,7 +280,6 @@
     display: none;
 }
 
-/* Touch devices turned sideways: the video takes the whole screen, with the page's own bars out of the way. */
 @media (orientation: landscape) and (hover: none) and (pointer: coarse) {
     body:has(.player) {
         overflow: hidden;

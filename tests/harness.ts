@@ -21,28 +21,21 @@ export type Environment = {
     mediaDir: string;
     cacheDir: string;
     thumbDir: string;
-    /** Messages the app logged. */
     logs: string[];
-    /** How many times each worker was woken. */
     triggers: { sync: number };
-    /** The images the fake thumbnail server was asked for, and whether it should fail. */
     imageServer: { requests: string[]; failing: boolean };
-    /** The URLs the resolver was asked about. */
     resolved: string[];
     admin: User | null;
 };
 
 export type EnvironmentOptions = {
-    /** Create the admin account `parent` / `correct horse battery` (the default). Pass false to test first-run setup. */
     withAdmin?: boolean;
-    /** Answers admin "add" requests; by default every URL fails to resolve. */
     resolve?: (url: string) => Promise<Resolved>;
     sessionLifetimeMs?: number;
 };
 
-/** A complete app on the test database and folders, with fakes for everything outside the process. */
 export async function buildEnvironment(options: EnvironmentOptions = {}): Promise<Environment> {
-    const hasher = createPasswordHasher(4); // the cheapest bcrypt keeps tests fast
+    const hasher = createPasswordHasher(4);
     const admin =
         options.withAdmin === false ? null : createFirstUser(adminUsername, await hashPassword(hasher, adminPassword));
 
@@ -84,10 +77,8 @@ export async function buildEnvironment(options: EnvironmentOptions = {}): Promis
 
 export type RequestOptions = {
     method?: string;
-    /** Sent as a url-encoded form body. */
     form?: Record<string, string> | URLSearchParams | undefined;
     headers?: Record<string, string>;
-    /** A cookie header value, such as the one returned by `logIn`. */
     cookie?: string | undefined;
 };
 
@@ -108,13 +99,11 @@ export function send(environment: Environment, path: string, options: RequestOpt
     );
 }
 
-/** The `name=value` part of the session cookie a response set, for sending back as a cookie header. */
 export function sessionCookie(response: Response): string | undefined {
     const header = response.headers.getSetCookie().find((cookie) => cookie.startsWith("tubestop_admin="));
     return header?.split(";")[0];
 }
 
-/** Logs in as the admin and returns the cookie header value. */
 export async function logIn(environment: Environment): Promise<string> {
     const response = await send(environment, "/admin/login", {
         form: { username: adminUsername, password: adminPassword },
@@ -126,7 +115,6 @@ export async function logIn(environment: Environment): Promise<string> {
     return cookie;
 }
 
-/** Adds a video the child may watch. */
 export function allow(video: Partial<NewVideo> & { youtubeId: VideoId }): void {
     allowVideo({
         channelYoutubeId: "",

@@ -2,7 +2,6 @@ import { type Info, toChannel, toVideo } from "./info.ts";
 import { ytdlp } from "./run.ts";
 import type { Resolved, Video } from "./types.ts";
 
-/** Inspects a user-supplied URL: a single video, or a channel or playlist. */
 export async function resolveUrl(binary: string, url: string, signal: AbortSignal): Promise<Resolved> {
     const output = await ytdlp(
         binary,

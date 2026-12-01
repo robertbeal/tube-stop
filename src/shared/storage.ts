@@ -1,12 +1,6 @@
 import { readdir, rm, rmdir, stat } from "node:fs/promises";
 import { basename, dirname, extname, join, resolve, sep } from "node:path";
 
-/**
- * Deletes a media file and the files that share its name apart from the extension (its
- * thumbnail, for example), then the folder it was in if that is now empty. Paths outside
- * root, including root itself, are ignored. Root must be an absolute path. Files that are already gone are not a failure.
- * Returns the failures, so the caller can report them without losing the rest.
- */
 export async function removeMedia(root: string, path: string): Promise<Error[]> {
     const file = resolve(root, path);
 
@@ -24,13 +18,12 @@ export async function removeMedia(root: string, path: string): Promise<Error[]> 
 
     const results = await Promise.allSettled(targets.map((target) => rm(target, { force: true })));
     if (directory !== root) {
-        await rmdir(directory).catch(() => undefined); // fails harmlessly when other videos remain in the folder
+        await rmdir(directory).catch(() => undefined);
     }
 
     return results.filter((result) => result.status === "rejected").map((result) => result.reason);
 }
 
-/** Total size in bytes of the files under root. Best effort: unreadable entries count as zero. */
 export async function directorySize(root: string): Promise<number> {
     const entries = await readdir(root, { recursive: true, withFileTypes: true }).catch(() => []);
     const sizes = await Promise.all(

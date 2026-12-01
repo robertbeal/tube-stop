@@ -2,7 +2,6 @@ import { join } from "node:path";
 import { ytdlp } from "./run.ts";
 import type { VideoId } from "./types.ts";
 
-/** Downloads a video to the path described by an output template and returns the path of the saved file. */
 async function download(
     binary: string,
     id: VideoId,
@@ -42,10 +41,6 @@ async function download(
     return path;
 }
 
-/**
- * Fetches a video into `directory`, organised by channel and date, and returns the path of
- * the saved file. A .jpg thumbnail is written next to it.
- */
 export function downloadToLibrary(
     binary: string,
     id: VideoId,
@@ -59,10 +54,6 @@ export function downloadToLibrary(
     return download(binary, id, join(directory, template), maxHeight, signal);
 }
 
-/**
- * Fetches a video into `directory`, named by its id, and returns the path of the saved
- * file. A .jpg thumbnail is written next to it.
- */
 export function downloadToCache(
     binary: string,
     id: VideoId,

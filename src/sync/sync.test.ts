@@ -12,13 +12,11 @@ import { runSync, syncChannels } from "./sync.ts";
 const everything = { limit: 1000, offset: 0 };
 const neverAborted = new AbortController().signal;
 
-/** yt-dlp listing, newest first. */
 const listing = `{"_type":"playlist","entries":[
  {"id":"newestvideo","title":"Newest","duration":30},
  {"id":"middlevideo","title":"Middle"},
  {"id":"oldestvideo","title":"Oldest","duration":10}]}`;
 
-/** A fake yt-dlp that prints the given JSON, and the path to run it. */
 async function ytDlpPrinting(json: string) {
     return stubYtDlp(`cat <<'EOF'\n${json}\nEOF`);
 }
@@ -208,7 +206,7 @@ describe("syncChannels", () => {
 
         expect(errors.mock.calls).toHaveLength(1);
         expect(errors.mock.calls[0]?.[0]).toStartWith("sync: ");
-        await expect(stub.arguments()).rejects.toThrow(); // yt-dlp never ran, so it never recorded its arguments
+        await expect(stub.arguments()).rejects.toThrow();
     });
 
     test("shows videos in publish order even when YouTube lists them differently", async () => {

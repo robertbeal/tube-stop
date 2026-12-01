@@ -16,7 +16,6 @@ type TopicRow = { id: TopicId; slug: string; name: string; emoji: string; color:
 
 export const topicColors = ["primary", "success", "info", "warning", "danger", "secondary"] as const;
 
-/** Slugs the child's pages use for something else. */
 const reservedSlugs = new Set(["other"]);
 
 export class TopicRuleError extends Error {}
@@ -27,7 +26,6 @@ function toTopic(row: TopicRow): Topic {
 
 const wholeNumber = /^\d+$/u;
 
-/** The one way to make a `TopicId` from text: anything that is not a whole number gives undefined. */
 export function parseTopicId(value: string | undefined): TopicId | undefined {
     const id = value !== undefined && wholeNumber.test(value) ? Number(value) : undefined;
     return id !== undefined && isTopicId(id) ? id : undefined;
@@ -37,7 +35,6 @@ function isTopicId(value: number): value is TopicId {
     return Number.isSafeInteger(value);
 }
 
-/** Topics in the order the admin arranged them. */
 export function getTopics(): Topic[] {
     return database
         .query<TopicRow, []>("SELECT id, slug, name, emoji, color FROM topics ORDER BY position, id")
@@ -75,7 +72,6 @@ function checkedDetails(name: string, emoji: string, color: string): { name: str
     };
 }
 
-/** An unused slug for a name: the name itself, or with a number added when it is taken. */
 function freeSlug(name: string, ignoring: number): string {
     const base = slugify(name) || "topic";
     for (let attempt = 1; ; attempt += 1) {
@@ -89,7 +85,6 @@ function freeSlug(name: string, ignoring: number): string {
     }
 }
 
-/** Adds a topic after the others. */
 export function createTopic(name: string, emoji: string, color: string): Topic {
     const details = checkedDetails(name, emoji, color);
     return database
@@ -110,7 +105,6 @@ export function createTopic(name: string, emoji: string, color: string): Topic {
         .immediate();
 }
 
-/** Changes how a topic looks. Its address stays the same so that bookmarks keep working. */
 export function updateTopic(id: TopicId, name: string, emoji: string, color: string): void {
     const details = checkedDetails(name, emoji, color);
     const { changes } = database.run("UPDATE topics SET name = ?, emoji = ?, color = ? WHERE id = ?", [
@@ -124,14 +118,12 @@ export function updateTopic(id: TopicId, name: string, emoji: string, color: str
     }
 }
 
-/** Removes a topic, and with it every tag using it. The channels and videos stay. */
 export function deleteTopic(id: TopicId): void {
     if (database.run("DELETE FROM topics WHERE id = ?", [id]).changes === 0) {
         throw new NotFoundError();
     }
 }
 
-/** Swaps a topic with its neighbour in the list. Moving the first up or the last down does nothing. */
 export function moveTopic(id: TopicId, direction: "up" | "down"): void {
     database
         .transaction(() => {
@@ -166,7 +158,6 @@ function checkTopicsExist(topicIds: readonly TopicId[]): void {
     }
 }
 
-/** Makes `topicIds` the channel's topics, replacing the ones it had. */
 export function setChannelTopics(channelId: ChannelId, topicIds: readonly TopicId[]): void {
     database
         .transaction(() => {
@@ -182,7 +173,6 @@ export function setChannelTopics(channelId: ChannelId, topicIds: readonly TopicI
         .immediate();
 }
 
-/** Makes `topicIds` the video's own topics, replacing the ones it had. Topics from its channel are separate. */
 export function setVideoTopics(youtubeId: VideoId, topicIds: readonly TopicId[]): void {
     database
         .transaction(() => {
@@ -201,7 +191,6 @@ export function setVideoTopics(youtubeId: VideoId, topicIds: readonly TopicId[])
         .immediate();
 }
 
-/** The topics of every tagged channel, by channel. */
 export function getChannelTopicIds(): Map<ChannelId, TopicId[]> {
     const topicsOf = new Map<ChannelId, TopicId[]>();
     for (const row of database
@@ -212,7 +201,6 @@ export function getChannelTopicIds(): Map<ChannelId, TopicId[]> {
     return topicsOf;
 }
 
-/** The video's own topics (not those from its channel) for each of the given videos. */
 export function getVideoTopicIds(youtubeIds: readonly VideoId[]): Map<VideoId, TopicId[]> {
     const wanted = new Set<string>(youtubeIds);
     const topicsOf = new Map<VideoId, TopicId[]>();
@@ -228,7 +216,6 @@ export function getVideoTopicIds(youtubeIds: readonly VideoId[]): Map<VideoId, T
     return topicsOf;
 }
 
-/** True for a video with the topic itself or through its channel. */
 const inTopic = `(EXISTS (SELECT 1 FROM video_topics vt WHERE vt.video_youtube_id = v.youtube_id AND vt.topic_id = ?)
   OR EXISTS (SELECT 1 FROM channel_topics ct JOIN channels tc ON tc.id = ct.channel_id
        WHERE tc.youtube_id = v.channel_yt_id AND ct.topic_id = ?))`;
@@ -240,7 +227,6 @@ const hasNoTopic = `(NOT EXISTS (SELECT 1 FROM video_topics vt WHERE vt.video_yo
 const visible = (hideWatched: boolean) =>
     hideWatched ? `${watchableExpression} AND ${unwatched}` : watchableExpression;
 
-/** The slugs of the topics each of the given videos is under, with the video's own topics and its channel's. */
 export function getTopicSlugsOf(youtubeIds: readonly VideoId[]): Map<VideoId, string[]> {
     const slugsOf = new Map<VideoId, string[]>();
     if (youtubeIds.length === 0) {
@@ -259,17 +245,14 @@ export function getTopicSlugsOf(youtubeIds: readonly VideoId[]): Map<VideoId, st
     return slugsOf;
 }
 
-/** One page of the videos the child may watch under a topic, newest published first. */
 export function getWatchableVideosInTopic(topicId: TopicId, page: Page, hideWatched = false): VideoPage {
     return queryPage(`${visible(hideWatched)} AND ${inTopic}`, [topicId, topicId], page);
 }
 
-/** One page of the videos the child may watch that have no topic. */
 export function getWatchableVideosWithoutTopic(page: Page, hideWatched = false): VideoPage {
     return queryPage(`${visible(hideWatched)} AND ${hasNoTopic}`, [], page);
 }
 
-/** The newest videos of each topic that has any, in topic order, and separately the videos with no topic. */
 export function getShelves(perShelf: number, hideWatched = false): { shelves: Shelf[]; other: VideoPage } {
     const page = { limit: perShelf, offset: 0 };
     const shelves = getTopics()

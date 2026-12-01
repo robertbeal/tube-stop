@@ -42,7 +42,6 @@ type FetchCall = {
 
 type Download = (call: FetchCall, signal: AbortSignal) => Promise<string>;
 
-/** Replaces both download functions with fakes that record what they were asked for and delegate the outcome. */
 function fakeDownloads(download: Download) {
     const calls: FetchCall[] = [];
     const record =
@@ -57,7 +56,6 @@ function fakeDownloads(download: Download) {
     return { calls };
 }
 
-/** Downloads that write a small file where yt-dlp would have, and report its path. */
 const writingDownloads = (pathFor: (call: FetchCall) => string) =>
     fakeDownloads(async (call) => {
         const path = pathFor(call);
@@ -70,7 +68,6 @@ const failingDownloads = () =>
         throw new Error("ERROR: boom");
     });
 
-/** Downloads that finish only when `release` is called, after they have started. */
 function gatedDownloads(pathFor: (call: FetchCall) => string) {
     const started = Promise.withResolvers<void>();
     const gate = Promise.withResolvers<void>();
@@ -84,14 +81,12 @@ function gatedDownloads(pathFor: (call: FetchCall) => string) {
     return { calls, started: started.promise, release: () => gate.resolve() };
 }
 
-/** The app's settings, with the cache limits this test wants. The setup puts them back after the test. */
 function useCacheLimits(cacheTtlMs: number, cacheMaxBytes: number): void {
     config.keepMaxHeight = 1080;
     config.cacheTtlMs = cacheTtlMs;
     config.cacheMaxBytes = cacheMaxBytes;
 }
 
-/** Runs yt-dlp as `binary` for this test. The setup puts the setting back after the test. */
 function useYtdlp(binary: string): void {
     config.ytdlpBin = binary;
 }
@@ -107,7 +102,6 @@ function addVideo(youtubeId: VideoId): void {
     });
 }
 
-/** Adds a watchable video with a ready cache file of the given size, last played `playedAgoMs` ago. */
 async function addCached(size: number, playedAgoMs: number) {
     const id = randomVideoId();
     const path = join(config.cacheDir, `${id}.mp4`);
@@ -357,7 +351,7 @@ describe("with a stub yt-dlp", () => {
         const stub = await writeStub(
             `mkdir -p "$(dirname '${outputPath}')"\necho data > '${outputPath}'\necho '${outputPath}'`,
         );
-        await chmod(stub.binary, 0o755); // Bun.write ignores its mode option on some versions
+        await chmod(stub.binary, 0o755);
         addVideo(id);
         pinVideo(id);
 
@@ -407,7 +401,7 @@ describe("run", () => {
         const id = randomVideoId();
         addVideo(id);
         pinVideo(id);
-        claimDownload(); // "downloading" when the previous process died
+        claimDownload();
         const fetched = Promise.withResolvers<void>();
         fakeDownloads(async () => {
             fetched.resolve();

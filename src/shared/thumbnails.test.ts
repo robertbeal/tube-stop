@@ -14,7 +14,6 @@ function jpeg(): Response {
     return new Response("JPEG-BYTES", { headers: { "content-type": "image/jpeg" } });
 }
 
-/** Replaces the global fetch with a stand-in for YouTube's image server that records the URLs it was asked for. */
 function imageServer(handler: Handler = jpeg) {
     const requested: string[] = [];
     spyOn(globalThis, "fetch").mockImplementation(

@@ -9,11 +9,9 @@ type RenderedPage = {
     body: string;
 };
 
-/** Renders every kind of page: the child's grid and player, and the login, first-run setup and admin pages. */
 async function allPages(): Promise<RenderedPage[]> {
     const render = async (source: Environment, path: string, pageCookie?: string) =>
         (await send(source, path, { cookie: pageCookie })).text();
-    // The database is shared, so the setup page has to be rendered before the admin account exists.
     const setupBody = await render(await buildEnvironment({ withAdmin: false }), "/admin/setup");
     const environment = await buildEnvironment();
     allowPianoVideo(videoId, "Song");
@@ -45,7 +43,6 @@ describe("every page", () => {
                 'name="viewport"',
                 'name="color-scheme"',
                 'class="navbar ',
-                // The watch page has a back button where the other pages have the app's name.
                 page.name === "player" ? "back-button" : "navbar-brand",
             ]) {
                 expect(page.body, `${page.name} page is missing ${wanted}`).toContain(wanted);

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { chmod, mkdir } from "node:fs/promises";
+import { chmod, mkdir, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { stubYtDlp, temporaryDirectory } from "../tests/helpers.ts";
+import { defined, stubYtDlp, temporaryDirectory } from "../tests/helpers.ts";
 
 type Child = Bun.Subprocess<"ignore", "pipe", "pipe">;
 
@@ -41,6 +41,16 @@ async function environmentFor(port: string): Promise<Record<string, string>> {
 
 function start(env: Record<string, string>, ...commandArguments: string[]): Child {
     const child = Bun.spawn(["bun", "src/main.ts", ...commandArguments], {
+        env,
+        stdout: "pipe",
+        stderr: "pipe",
+    });
+    children.push(child);
+    return child;
+}
+
+function startWithNoUmask(env: Record<string, string>): Child {
+    const child = Bun.spawn(["sh", "-c", "umask 0 && exec bun src/main.ts"], {
         env,
         stdout: "pipe",
         stderr: "pipe",
@@ -117,6 +127,17 @@ describe("main", () => {
         expect(log).toMatch(/setup code: [A-Z0-9]{4}-[A-Z0-9]{4}/);
     });
 
+    test("creates the media and cache folders readable but not writable by other users, such as a Jellyfin container", async () => {
+        const port = freePort();
+        const env = await environmentFor(String(port));
+        const child = startWithNoUmask(env);
+        await untilListening(port, child);
+
+        for (const directory of [env.MEDIA_DIR, env.CACHE_DIR]) {
+            expect((await stat(defined(directory))).mode.toString(8)).toBe("40755");
+        }
+    });
+
     test("shuts down cleanly on SIGTERM", async () => {
         const { child } = await startedApp();
 
@@ -136,7 +157,6 @@ describe("main", () => {
         expect(errors).toContain("PORT");
     });
 
-    // A root user can write anywhere, so there is nothing to refuse.
     test.skipIf(process.getuid?.() === 0)("explains briefly when the data folder cannot be written", async () => {
         const environment = await environmentFor("8080");
         const readOnly = join(await temporaryDirectory(), "read-only");

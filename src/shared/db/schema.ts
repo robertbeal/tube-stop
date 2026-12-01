@@ -75,16 +75,9 @@ const watched = `
 ALTER TABLE videos ADD COLUMN watched_at INTEGER NOT NULL DEFAULT 0;
 `;
 
-// When a video was added (0 for those never added, or from before this was kept): an admin allowing it on its own,
-// or a channel's first sync picking it as the channel's newest. The "Recently added" row on the home page is
-// built from them.
 const added = `
 ALTER TABLE videos ADD COLUMN added_at INTEGER NOT NULL DEFAULT 0;
 CREATE INDEX videos_added ON videos(added_at DESC, id DESC) WHERE added_at > 0;
 `;
 
-/**
- * Applied in order; the number applied is kept in PRAGMA user_version. Never edit an existing
- * entry: append a new one instead.
- */
 export const migrations: readonly string[] = [schema, topics, starterTopics, watched, added];

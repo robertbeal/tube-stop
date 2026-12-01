@@ -10,7 +10,6 @@ import offlineScript from "./static/offline.js" with { type: "file" };
 import siteStyles from "./static/style.css" with { type: "file" };
 import themeScript from "./static/theme.js" with { type: "file" };
 
-/** The files the pages load. Importing them embeds them, so they are also inside a compiled binary. */
 export const staticFiles = {
     "/static/bootstrap-LICENSE.txt": bootstrapLicense,
     "/static/bootstrap.min.css": bootstrapStyles,
@@ -23,7 +22,6 @@ export const staticFiles = {
     "/static/theme.js": themeScript,
 };
 
-/** The files the service worker keeps on the device, so the pages can be drawn without a connection. */
 export const precachedFiles: Record<string, string> = {
     ...Object.fromEntries(Object.entries(staticFiles).filter(([route]) => !route.endsWith(".txt"))),
     "/player.css": playerStyles,

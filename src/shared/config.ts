@@ -20,7 +20,7 @@ type Parsed<Value> = { ok: true; value: Value } | { ok: false; problem: string }
 
 const millisecondsPerDay = 24 * 60 * 60 * 1000;
 const bytesPerGigabyte = 2 ** 30;
-const maxSessionDays = 400; // browsers refuse cookies that last longer
+const maxSessionDays = 400;
 
 const unitMilliseconds: Record<string, number> = { ms: 1, s: 1000, m: 60_000, h: 3_600_000 };
 
@@ -46,7 +46,6 @@ function sessionDays(raw: string): number | undefined {
     return number !== undefined && number <= maxSessionDays ? number : undefined;
 }
 
-/** Parses durations such as "30m", "1h" or "1h30m". Returns milliseconds. */
 export function parseDuration(raw: string): number | undefined {
     const pieces = [...raw.matchAll(/(\d+(?:\.\d+)?)(ms|s|m|h)/gu)];
     if (pieces.length === 0 || pieces.map((piece) => piece[0]).join("") !== raw) {
@@ -79,10 +78,6 @@ function unwrap<Value>(parsed: Parsed<Value>): Value {
     return parsed.value;
 }
 
-/**
- * Reads settings from the environment. Every invalid value is reported together, so a typo
- * fails startup instead of silently becoming a default.
- */
 export function loadConfig(env: Record<string, string | undefined>): Config {
     const host = text(env, "HOST", "0.0.0.0");
     const portNumber = setting(env, "PORT", "8080", "a port number between 1 and 65535", port);
@@ -135,7 +130,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
 function loadFromEnvironment(): Config {
     try {
         const loaded = loadConfig(process.env);
-        // Paths are stored in the database, so they must not depend on where the app was started from.
         return {
             ...loaded,
             dataDir: resolve(loaded.dataDir),
@@ -148,5 +142,4 @@ function loadFromEnvironment(): Config {
     }
 }
 
-/** The app's settings, read from the environment once, when this module is first imported. */
 export const config: Config = loadFromEnvironment();

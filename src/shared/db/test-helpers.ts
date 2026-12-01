@@ -42,19 +42,16 @@ export function channelIdOf(youtubeId: VideoId): ChannelId {
     return channel.id;
 }
 
-/** Pins a video and completes its download. */
 export function keepFile(youtubeId: VideoId, path: string): void {
     pinVideo(youtubeId);
     claimDownload();
     finishDownload(youtubeId, path);
 }
 
-/** Requests a watch-once copy and completes its download. */
 export function cacheFile(youtubeId: VideoId, path: string): void {
     requestCache(youtubeId);
     claimCache();
     finishCache(youtubeId, path);
 }
 
-/** A second connection to the app's database, for arranging and inspecting state its functions do not expose. */
 export const raw = new Database(join(config.dataDir, "tubestop.db"), { strict: true });

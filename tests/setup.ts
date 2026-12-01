@@ -6,13 +6,8 @@ import { logger } from "../src/shared/logger.ts";
 import { thumbnailDir } from "../src/shared/thumbnails.ts";
 import { removeTemporaryDirectories, testStart } from "./helpers.ts";
 
-// Hooks registered in a preload file apply to every test file. Hooks registered in an imported
-// module would only apply to the first test file that imports it.
-
 const originalConfig = { ...config };
 
-// Every test starts with empty tables and folders, the same settings, and the same fake time,
-// which does not move on its own.
 beforeEach(async () => {
     for (const table of ["videos", "channels", "topics", "users", "sqlite_sequence"]) {
         database.run(`DELETE FROM ${table}`);
@@ -26,7 +21,6 @@ beforeEach(async () => {
     setSystemTime(testStart);
 });
 
-// Logging is silent unless a test captures it by spying on the logger itself.
 beforeEach(() => {
     spyOn(logger, "info").mockImplementation(() => undefined);
     spyOn(logger, "error").mockImplementation(() => undefined);

@@ -35,7 +35,6 @@ import { IndexPage, TopicPage, WatchPage } from "./views.tsx";
 
 const hideWatchedCookie = "tubestop_hide_watched";
 
-/** Where the "hide watched" button may send the child back to: a path on this site, with an optional query. */
 const localPath = /^\/(?:[\w.~%-]+(?:\/[\w.~%-]+)*)?(?:\?[\w.~%&=+-]*)?$/u;
 
 const hidingWatched = (context: Context): boolean => getCookie(context, hideWatchedCookie) === "1";
@@ -45,13 +44,10 @@ const currentPath = (context: Context): string => {
     return `${url.pathname}${url.search}`;
 };
 
-/** How many videos each row on the home page shows before "See all". */
 const shelfSize = 8;
 
-/** How many videos the "Recently added" row holds. */
 const addedSize = 10;
 
-/** The most pinned videos a device can have checked at once. */
 const maxCheckedIds = 1000;
 
 function exists(path: string): Promise<boolean> {
@@ -61,7 +57,6 @@ function exists(path: string): Promise<boolean> {
     );
 }
 
-/** The local file to play for a video, preferring the pinned copy; empty when no file is ready. */
 async function playablePath(video: Video): Promise<string> {
     const candidates = [
         { status: video.downloadStatus, path: video.filePath },
@@ -73,7 +68,6 @@ async function playablePath(video: Video): Promise<string> {
     return present.find((path) => path !== "") ?? "";
 }
 
-/** The picture saved next to a pinned download, or empty if there is none. */
 async function pinnedThumbnail(video: Video): Promise<string> {
     if (video.downloadStatus !== "ready" || video.filePath === "") {
         return "";
@@ -83,11 +77,9 @@ async function pinnedThumbnail(video: Video): Promise<string> {
     return (await exists(path)) ? path : "";
 }
 
-/** The child-facing pages: browse, watch, and the endpoints the player script uses. */
 export function userRoutes(): Hono {
     const routes = new Hono();
 
-    /** The video for the `:id` path value, or null if it is unknown or hidden from the child. */
     const watchableVideo = (context: Context): Video | null => {
         const id = parseVideoId(context.req.param("id"));
         const video = id === undefined ? null : getVideo(id);
@@ -209,7 +201,6 @@ export function userRoutes(): Hono {
         return context.html(<TopicPage heading="Recently watched" emoji="✓" videos={videos} pages={pages} />);
     });
 
-    // Opening a page only reads state: the page's script asks for the video to be prepared and reports plays.
     routes.get("/watch/:id", async (context) => {
         const video = watchableVideo(context);
         return video === null
@@ -217,7 +208,6 @@ export function userRoutes(): Hono {
             : context.html(<WatchPage video={video} ready={(await playablePath(video)) !== ""} />);
     });
 
-    // Queues a watch-once download for a video that has no playable file yet. Also how a failed download is retried.
     routes.post("/api/videos/:id/prepare", async (context) => {
         const video = watchableVideo(context);
         if (video === null) {
@@ -247,9 +237,6 @@ export function userRoutes(): Hono {
         return context.body(null, 204);
     });
 
-    // Tells a device which of the videos it has pinned may still be watched, what they are now (so that a
-    // device can list them without the server), and how much room it may give them. Asking also shows the
-    // device that the server can be reached.
     routes.get("/api/offline", (context) => {
         const asked = (context.req.query("ids") ?? "").split(",").slice(0, maxCheckedIds);
         const videos = [...new Set(asked)].flatMap((raw) => {
@@ -293,7 +280,6 @@ export function userRoutes(): Hono {
         return path === "" ? context.text("not ready", 503) : serveFile(context.req.raw, path);
     });
 
-    // The pinned download's own picture if it has one, otherwise a copy that is fetched from YouTube the first time it is wanted.
     routes.get("/thumb/:id", async (context) => {
         const video = watchableVideo(context);
         if (video === null) {

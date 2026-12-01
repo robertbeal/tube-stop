@@ -5,13 +5,8 @@ import type { VideoId } from "./ytdlp/types.ts";
 
 const imageServer = "https://i.ytimg.com";
 
-/** Where thumbnails are saved, as `<video id>.jpg`. */
 export const thumbnailDir = join(config.dataDir, "thumbs");
 
-/**
- * Always fetches a video's thumbnail from YouTube and saves it in `thumbnailDir`, moving it
- * into place atomically so a half-written file is never served. Returns that path.
- */
 export async function downloadThumbnail(videoId: VideoId, signal: AbortSignal): Promise<string> {
     const response = await fetch(`${imageServer}/vi/${videoId}/mqdefault.jpg`, {
         signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
@@ -33,7 +28,6 @@ export async function downloadThumbnail(videoId: VideoId, signal: AbortSignal): 
     return path;
 }
 
-/** Deletes a video's saved thumbnail. A thumbnail that is not there is not an error. */
 export async function removeThumbnail(videoId: VideoId): Promise<void> {
     await rm(join(thumbnailDir, `${videoId}.jpg`), { force: true });
 }

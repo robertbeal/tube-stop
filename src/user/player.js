@@ -26,7 +26,6 @@
     const seekSeconds = 5;
     const hideAfterMs = 3000;
 
-    // Our own controls replace the browser's. Without this script, the browser's stay.
     v.controls = false;
     controls.hidden = false;
 
@@ -42,7 +41,6 @@
         return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${rest}` : `${m}:${rest}`;
     };
 
-    // "1 minute 23 seconds": what a screen reader should say, not "83".
     const spoken = (t) => {
         const s = Math.max(0, Math.floor(t));
         const units = [
@@ -54,7 +52,6 @@
         return parts.length > 0 ? parts.join(" ") : "0 seconds";
     };
 
-    // Say something through the polite live region. Clearing first makes repeated messages read again.
     const say = (message) => {
         announce.textContent = "";
         setTimeout(() => {
@@ -103,7 +100,6 @@
         playPause.setAttribute("aria-label", label);
     }
 
-    // ---- showing and hiding the controls
     let hideTimer;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const keyboardFocusInside = () => {
@@ -124,7 +120,6 @@
         scheduleHide();
     }
 
-    // The first tap on a hidden control only brings the controls back; it must not also press a button.
     let wasHidden = false;
     controls.addEventListener(
         "pointerdown",
@@ -163,17 +158,12 @@
         }
     });
 
-    // ---- playing, skipping and seeking
-
-    // Start playing without a tap, but only where the browser allows it. Asking where it will refuse makes Firefox
-    // for Android draw its own "click to play" button over ours, so there would be two. Browsers that cannot say
-    // (no getAutoplayPolicy) are simply asked, as they never draw one.
     function startIfAllowed() {
-        let allowed = true;
+        let allowed;
         try {
             allowed = typeof navigator.getAutoplayPolicy !== "function" || navigator.getAutoplayPolicy(v) === "allowed";
         } catch {
-            /* cannot tell: ask */
+            allowed = true;
         }
         if (allowed) {
             v.play().catch(() => undefined);
@@ -219,7 +209,6 @@
         renderLoop();
     });
 
-    // ---- speed and loop
     function closeSettings(returnFocus) {
         settings.hidden = true;
         settingsButton.setAttribute("aria-expanded", "false");
@@ -289,7 +278,6 @@
         }
     });
 
-    // ---- full screen
     const fullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement;
     const canFullscreen = Boolean(
         player.requestFullscreen || player.webkitRequestFullscreen || v.webkitEnterFullscreen,
@@ -301,12 +289,9 @@
             (document.exitFullscreen || document.webkitExitFullscreen).call(document);
         } else if (player.requestFullscreen) {
             await player.requestFullscreen().catch(() => undefined);
-            // Where it is allowed (Android), keep the screen sideways while the video fills it.
-            try {
-                await screen.orientation.lock("landscape");
-            } catch {
-                /* not supported here: the screen follows the device */
-            }
+            await Promise.resolve()
+                .then(() => screen.orientation.lock("landscape"))
+                .catch(() => undefined);
         } else if (player.webkitRequestFullscreen) {
             player.webkitRequestFullscreen();
         } else if (v.webkitEnterFullscreen) {
@@ -319,11 +304,9 @@
         player.classList.toggle("is-fullscreen", on);
         fullscreenButton.setAttribute("aria-label", on ? "Exit full screen" : "Full screen");
         if (!on) {
-            try {
-                screen.orientation.unlock();
-            } catch {
-                /* nothing was locked */
-            }
+            Promise.resolve()
+                .then(() => screen.orientation.unlock())
+                .catch(() => undefined);
         }
     }
 
@@ -331,7 +314,6 @@
     document.addEventListener("fullscreenchange", renderFullscreen);
     document.addEventListener("webkitfullscreenchange", renderFullscreen);
 
-    // ---- keyboard: only while focus is in the player, and never taking keys from a focused control
     player.addEventListener("keydown", (event) => {
         if (event.key === "Escape" && !settings.hidden) {
             event.preventDefault();
@@ -362,19 +344,15 @@
     renderPlayState();
     scheduleHide();
 
-    // ---- getting the video ready
     const { id } = v.dataset;
     const post = (path) => fetch(path, { method: "POST" });
 
-    // Count a play once per page visit, when the video actually starts.
     v.addEventListener("play", () => post(`/api/videos/${id}/played`).catch(() => undefined), { once: true });
 
-    // "Watched" means the child got most of the way through by actually playing it, not by seeking
-    // ahead: past 90% of the video or into its last 30 seconds, with at least half of it played.
     const watchedFraction = 0.9;
     const creditsSeconds = 30;
     const playedFraction = 0.5;
-    const maxStepSeconds = 2; // a bigger jump between updates is a seek, not playing
+    const maxStepSeconds = 2;
     let playedSeconds = 0;
     let lastTime = null;
     let reportedWatched = false;
@@ -406,8 +384,6 @@
     });
     v.addEventListener("ended", reportWatchedWhenDone);
 
-    // Without a connection, only the videos pinned on this device can play. The bar across the top says there is no
-    // connection; this says what that means for this video, and the page loads again by itself when it is back.
     const showNotPinned = () => {
         byId("wait").hidden = true;
         byId("fail").hidden = true;
@@ -419,7 +395,6 @@
         }
     };
 
-    // One failed request proves little, so ask the server before deciding it is out of reach.
     const serverReachable = async () => {
         try {
             const response = await fetch("/api/offline", { cache: "no-store", signal: AbortSignal.timeout(5000) });
@@ -435,18 +410,16 @@
         }
     });
 
-    // A video pinned on this device plays from it, whether or not the server has a file or can be reached.
     const pinnedHere = async () => {
         try {
             return Boolean(await (await caches.open("tubestop-videos")).match(`/video/${id}`));
         } catch {
-            return false; // no cache here (an insecure address, or a browser without one)
+            return false;
         }
     };
 
-    // Not downloaded yet: ask the server to fetch it, then poll until it is ready.
     if (v.dataset.ready === "true") {
-        startIfAllowed(); // the page has the video already: it has no autoplay attribute, as the browser would act on it first
+        startIfAllowed();
     } else {
         const wait = byId("wait");
         const fail = byId("fail");

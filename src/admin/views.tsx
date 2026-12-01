@@ -9,13 +9,10 @@ import type { Pagination } from "../web/paging.ts";
 export type AdminProps = {
     username: string;
     message: string;
-    /** How the message is shown: "success", "warning" or "error". Anything else is shown neutrally. */
     messageKind: string;
     channels: Channel[];
     topics: Topic[];
-    /** The topics given to each channel. */
     channelTopics: Map<ChannelId, TopicId[]>;
-    /** The topics given to each video itself, not counting those it gets from its channel. */
     videoTopics: Map<VideoId, TopicId[]>;
     videos: Video[];
     current: string;

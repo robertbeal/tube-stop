@@ -4,7 +4,6 @@ import { type Info, parseVideoId, toChannel, toVideo } from "./info.ts";
 
 const videoId = testVideoId("abcdefghijk");
 
-/** The video for yt-dlp output that has a valid id. */
 function videoFrom(info: Info) {
     const video = toVideo({ id: videoId, ...info });
     if (video === undefined) {

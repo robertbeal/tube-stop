@@ -1,25 +1,16 @@
-// Tube Stop's service worker. The server puts two values in front of this file: BUILD, a fingerprint
-// of the files below, and ASSETS, the list of files to keep. It does four things:
-//   - keeps the app's own files, so pages draw without a connection
-//   - keeps pages and thumbnails as they are browsed, and uses them when the server cannot be reached; a video's
-//     page that was never kept is drawn from what the device knows of the video, with a "no connection" player
-//   - keeps the videos the child has pinned on this device, and plays them from the device, with seeking
-//   - holds back "played" and "watched" reports made without a connection, and sends them later
-/* global BUILD, ASSETS */
-
 const SHELL = `tubestop-shell-${BUILD}`;
 const PAGES = "tubestop-pages";
 const THUMBS = "tubestop-thumbs";
 const VIDEOS = "tubestop-videos";
 
-const pageTimeoutMs = 3000; // how long to wait for the server before showing a kept copy of a page
-const unkeptTimeoutMs = 8000; // ... and before saying a page that was never kept cannot be shown
-const videoTimeoutMs = 8000; // how long a video that is not on the device may take to start
+const pageTimeoutMs = 3000;
+const unkeptTimeoutMs = 8000;
+const videoTimeoutMs = 8000;
 const reportTimeoutMs = 5000;
-const spareSpace = 0.9; // use at most this much of the room the browser says is free
-const pollMs = 2000; // how often to ask whether the server has finished getting a video ready
-const readyWaitMs = 4 * 60 * 1000; // after this, try again the next time the app is opened
-const maxThumbnails = 100; // pictures to fetch ahead for one page of videos
+const spareSpace = 0.9;
+const pollMs = 2000;
+const readyWaitMs = 4 * 60 * 1000;
+const maxThumbnails = 100;
 
 const pagePath = /^\/(?:(?:topic|watch)\/[^/]+|other|watched)?$/u;
 const reportPath = /^\/api\/videos\/[\w-]{11}\/(?:played|watched)$/u;
@@ -53,8 +44,6 @@ const timeout = (ms) =>
         setTimeout(() => resolve(null), ms);
     });
 
-// ---- answering requests
-
 self.addEventListener("fetch", (event) => {
     const { request } = event;
     const url = new URL(request.url);
@@ -63,9 +52,12 @@ self.addEventListener("fetch", (event) => {
     }
     if (request.method === "POST" && reportPath.test(url.pathname)) {
         event.respondWith(report(request));
-    } else if (request.method !== "GET") {
-        // not ours to answer: the browser handles it as usual
-    } else if (url.pathname.startsWith("/video/")) {
+        return;
+    }
+    if (request.method !== "GET") {
+        return;
+    }
+    if (url.pathname.startsWith("/video/")) {
         event.respondWith(video(request, url));
     } else if (url.pathname.startsWith("/thumb/")) {
         event.respondWith(thumbnail(request));
@@ -76,7 +68,6 @@ self.addEventListener("fetch", (event) => {
     }
 });
 
-// The server first. A kept copy stands in when it cannot be reached, is slow, or is failing.
 async function page(event) {
     const { request } = event;
     const cache = await caches.open(PAGES);
@@ -101,8 +92,6 @@ const escapeHtml = (text) =>
         (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
     );
 
-// A page in the app's own look, for pages the device never kept, with the bar that says there is no connection.
-// It loads the real page again by itself when the server can be reached.
 function shellPage(title, body) {
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -122,7 +111,6 @@ setInterval(check, 5000);
     return new Response(html, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } });
 }
 
-// What a video page shows when it was never kept: the video's picture and name, and that it cannot play.
 async function unkeptPage(url) {
     const watch = watchPath.exec(url.pathname);
     if (watch === null) {
@@ -144,7 +132,6 @@ async function unkeptPage(url) {
     );
 }
 
-// A thumbnail never changes, so the kept copy is used first.
 async function thumbnail(request) {
     const cache = await caches.open(THUMBS);
     const kept = await cache.match(request.url);
@@ -158,13 +145,11 @@ async function thumbnail(request) {
     return response;
 }
 
-// A saved video is played from the device whether or not the server is there.
 async function video(request, url) {
     const kept = await (await caches.open(VIDEOS)).match(url.pathname);
-    return kept ? part(request, kept) : fetchWithin(request, videoTimeoutMs); // out of reach: fail soon, not eventually
+    return kept ? part(request, kept) : fetchWithin(request, videoTimeoutMs);
 }
 
-// Fetches, and gives up on (and cancels) the request after `ms`, so that it cannot reach the server later.
 async function fetchWithin(request, ms) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), ms);
@@ -175,7 +160,6 @@ async function fetchWithin(request, ms) {
     }
 }
 
-// The cache only holds whole files, so the piece a player asks for (to start part way, or to seek) is cut out here.
 async function part(request, kept) {
     const blob = await kept.blob();
     const { size } = blob;
@@ -199,8 +183,6 @@ async function part(request, kept) {
     });
 }
 
-// ---- what the device keeps
-
 const openDb = () =>
     new Promise((resolve, reject) => {
         const opening = indexedDB.open("tubestop", 3);
@@ -220,7 +202,6 @@ const openDb = () =>
         opening.onerror = () => reject(opening.error);
     });
 
-// Runs `operation` on a store in one transaction. It returns the request whose result is wanted, or an array of them.
 async function store(storeName, mode, operation) {
     const db = await openDb();
     return new Promise((resolve, reject) => {
@@ -237,26 +218,20 @@ async function store(storeName, mode, operation) {
     });
 }
 
-// ---- reports made without a connection
-
-// Passed on to the server; if that cannot be done, kept until the next time it can.
 async function report(request) {
     const { pathname } = new URL(request.url);
-    try {
-        const response = await fetchWithin(request, reportTimeoutMs);
+    const response = await fetchWithin(request, reportTimeoutMs).catch(() => undefined);
+    if (response !== undefined) {
         if (response.ok) {
             markWatchedHere(pathname).catch(() => undefined);
         }
         return response;
-    } catch {
-        /* no connection, or no answer in time (the request is cancelled): kept below */
     }
     await store("reports", "readwrite", (reports) => reports.add(pathname));
     await markWatchedHere(pathname);
     return new Response(null, { status: 202 });
 }
 
-// Until the server hears of it, a pinned video that was watched is only known to be watched here.
 async function markWatchedHere(pathname) {
     const [, , , id, kind] = pathname.split("/");
     const pin = kind === "watched" ? await getPin(id) : undefined;
@@ -266,9 +241,8 @@ async function markWatchedHere(pathname) {
     }
 }
 
-let sending = null; // the run that is sending kept reports, so that two pages asking at once share it
+let sending = null;
 
-// Each report is sent once: a second run would send the same ones again, and a play would be counted twice.
 function sendKeptReports() {
     sending ??= (async () => {
         const [keys, paths] = await store("reports", "readonly", (reports) => [reports.getAllKeys(), reports.getAll()]);
@@ -289,11 +263,6 @@ function sendKeptReports() {
     return sending;
 }
 
-// ---- pinned videos
-//
-// A pin is the child's wish to have a video on this device. It is kept in IndexedDB (with enough about the
-// video to show it without the server); the video itself is kept in the cache once it has been downloaded.
-
 const idOf = (request) => new URL(request.url).pathname.split("/").pop();
 const allPins = () => store("pins", "readonly", (pins) => pins.getAll());
 const getPin = (id) => store("pins", "readonly", (pins) => pins.get(id));
@@ -308,12 +277,12 @@ const sleep = (ms) =>
 class Gone extends Error {}
 class Unfinished extends Error {}
 
-let limit = 10 * 2 ** 30; // the most to keep, as last told by a page
-let held = null; // id -> size of each video in the cache; null until read
-let running = null; // the download loop, while it is going
-const progress = new Map(); // id -> what is happening to a pin that is not in the cache yet
-const controllers = new Map(); // id -> how to stop its download
-const full = new Set(); // ids that could not be pinned for lack of room
+let limit = 10 * 2 ** 30;
+let held = null;
+let running = null;
+const progress = new Map();
+const controllers = new Map();
+const full = new Set();
 
 async function heldVideos() {
     if (held === null) {
@@ -332,7 +301,6 @@ async function tell(message) {
     }
 }
 
-// What every open page needs to draw the pin buttons, the Pinned row and the badges.
 async function broadcast() {
     const kept = await heldVideos();
     const pins = (await allPins()).sort((a, b) => b.pinnedAt - a.pinnedAt);
@@ -347,7 +315,6 @@ function setProgress(id, value) {
     broadcast().catch(() => undefined);
 }
 
-// Takes a pin away, and its video with it.
 async function removePin(id) {
     controllers.get(id)?.abort();
     await deletePin(id);
@@ -356,7 +323,6 @@ async function removePin(id) {
     progress.delete(id);
 }
 
-// How many more bytes of video fit: within the limit, and within the room the browser has left.
 async function roomLeft() {
     const used = [...(await heldVideos()).values()].reduce((sum, size) => sum + size, 0);
     let budget = limit;
@@ -367,7 +333,6 @@ async function roomLeft() {
     return budget - used;
 }
 
-// The server only has a file once it has fetched it, which is the same wait as pressing play on a new video.
 async function untilReady(id, signal) {
     const status = async () => {
         const response = await fetch(`/status/${id}`, { signal });
@@ -400,7 +365,6 @@ async function download(id) {
         setProgress(id, { state: "preparing" });
         await untilReady(id, controller.signal);
         const [videos, pages, thumbs] = await Promise.all([VIDEOS, PAGES, THUMBS].map((name) => caches.open(name)));
-        // The page and picture are small; the video is the point, so they may fail without stopping it.
         await Promise.allSettled([pages.add(`/watch/${id}`), thumbs.add(`/thumb/${id}`)]);
         const response = await fetch(`/video/${id}`, { cache: "no-store", signal: controller.signal });
         if (response.status === 404) {
@@ -431,11 +395,10 @@ async function download(id) {
                 },
             }),
         );
-        // The copy only appears in the cache once it is whole.
         await videos.put(`/video/${id}`, new Response(counted, { status: 200, headers: response.headers }));
         (await heldVideos()).set(id, total || done || 1);
         if (!(await getPin(id))) {
-            await removePin(id); // unpinned while it downloaded
+            await removePin(id);
         }
     } finally {
         controllers.delete(id);
@@ -443,22 +406,20 @@ async function download(id) {
     }
 }
 
-// The next pinned video that is not here yet and has not been tried in this run.
 async function nextToDownload(tried) {
     const kept = await heldVideos();
     return (await allPins()).find((pin) => !(kept.has(pin.id) || tried.has(pin.id)));
 }
 
-// Downloads one pinned video and deals with how that can fail. False means there is no connection, so the rest
-// would fail too.
 async function downloadPinned(id) {
     try {
         await download(id);
     } catch (error) {
+        if (error instanceof Unfinished) {
+            return true;
+        }
         if (error instanceof Gone) {
             await removePin(id);
-        } else if (error instanceof Unfinished) {
-            /* still waiting: tried again next time */
         } else if (error.name === "QuotaExceededError") {
             await removePin(id);
             full.add(id);
@@ -471,7 +432,6 @@ async function downloadPinned(id) {
     return true;
 }
 
-// Downloads the pinned videos that are not here yet, one at a time. Each is tried once per run.
 function work() {
     running ??= (async () => {
         const tried = new Set();
@@ -491,8 +451,6 @@ function work() {
     return running;
 }
 
-// Fresh details of the pins from the server, and the removal of any it no longer allows. The details are what the
-// pages draw the pinned videos from (their topics, for one), so they are kept for use without the server.
 async function refreshPins(pins) {
     if (pins.length === 0) {
         return;
@@ -511,16 +469,12 @@ async function refreshPins(pins) {
     }
 }
 
-// Pins are brought up to date, and any saved video nobody has pinned is removed.
 async function tidy(reachable) {
     held = null;
     if (reachable) {
-        await refreshPins(await allPins()).catch(() => {
-            /* no connection after all: checked next time */
-        });
+        await refreshPins(await allPins()).catch(() => undefined);
     }
     const wanted = new Set((await allPins()).map((pin) => pin.id));
-    // A copy: removing a pin changes the map, and a video pinned meanwhile must not be taken for an unwanted one.
     for (const id of Array.from((await heldVideos()).keys())) {
         if (!wanted.has(id)) {
             await removePin(id);
@@ -528,7 +482,6 @@ async function tidy(reachable) {
     }
 }
 
-// The names and pictures of videos the pages showed, so that any of them can be opened without the server.
 async function remember(videos) {
     await store("videos", "readwrite", (known) =>
         videos.map(({ id, title, channel, duration }) => known.put({ id, title, channel, duration })),
@@ -540,14 +493,13 @@ async function remember(videos) {
                 await thumbs.add(`/thumb/${id}`);
             } catch (error) {
                 if (error instanceof TypeError) {
-                    return; // no connection: the rest would fail too
+                    return;
                 }
             }
         }
     }
 }
 
-// What the pages ask for. Every page says how much room the server allows each device.
 self.addEventListener("message", (event) => {
     const message = event.data;
     if (message?.maxBytes > 0) {
@@ -569,9 +521,7 @@ self.addEventListener("message", (event) => {
                 full.delete(id);
                 await putPin({ id, title, channel, duration, topics: [], watchedAt: 0, pinnedAt: Date.now() });
                 await broadcast();
-                await refreshPins([{ id }]).catch(() => {
-                    /* the details are brought up to date the next time the server can be reached */
-                });
+                await refreshPins([{ id }]).catch(() => undefined);
                 await broadcast();
                 await work();
             } else if (message?.type === "remember") {

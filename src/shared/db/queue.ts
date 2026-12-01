@@ -3,7 +3,6 @@ import { database } from "./database.ts";
 import { NotFoundError, type Video } from "./types.ts";
 import { toVideo, type VideoRow, videoColumns, watchableFor } from "./videos.ts";
 
-/** Marks a video to be kept, and queues a download if no file is ready. */
 export function pinVideo(youtubeId: VideoId): void {
     const { changes } = database.run(
         `UPDATE videos SET pinned = 1,
@@ -17,10 +16,6 @@ export function pinVideo(youtubeId: VideoId): void {
     }
 }
 
-/**
- * Clears the pin and returns the file path to delete. If a download is in flight the status
- * stays 'downloading' so the worker can finish and discard it.
- */
 export function unpinVideo(youtubeId: VideoId): string {
     return database
         .transaction(() => {
@@ -41,13 +36,11 @@ export function unpinVideo(youtubeId: VideoId): string {
         .immediate();
 }
 
-/** Requeues downloads that were interrupted by a restart. */
 export function resetDownloading(): void {
     database.run("UPDATE videos SET download_status = 'queued' WHERE download_status = 'downloading'");
     database.run("UPDATE videos SET cache_status = 'queued' WHERE cache_status = 'downloading'");
 }
 
-/** Atomically moves the oldest queued pinned video to 'downloading'. Null if none is queued. */
 export function claimDownload(): VideoId | null {
     const row = database
         .query<{ youtube_id: VideoId }, []>(`UPDATE videos SET download_status = 'downloading'
@@ -57,7 +50,6 @@ export function claimDownload(): VideoId | null {
     return row?.youtube_id ?? null;
 }
 
-/** Records a completed pin download. False when the video was unpinned or removed meanwhile: the caller must then delete the file. */
 export function finishDownload(youtubeId: VideoId, path: string): boolean {
     const row = database
         .query<{ pinned: number }, [string, string]>(`UPDATE videos SET
@@ -75,10 +67,6 @@ export function failDownload(youtubeId: VideoId, message: string): void {
     ]);
 }
 
-/**
- * Queues a cache download unless one is already queued, running or ready. It also stamps the
- * video as just used, so a copy that is fetched but not yet played is not evicted as stale.
- */
 export function requestCache(youtubeId: VideoId): void {
     database.run(
         `UPDATE videos SET cache_status = 'queued', cache_error = '', last_played_at = ?
@@ -87,7 +75,6 @@ export function requestCache(youtubeId: VideoId): void {
     );
 }
 
-/** Atomically moves the most recently played queued cache request to 'downloading'. Null if none is queued. */
 export function claimCache(): VideoId | null {
     const row = database
         .query<{ youtube_id: VideoId }, []>(`UPDATE videos SET cache_status = 'downloading'
@@ -97,10 +84,6 @@ export function claimCache(): VideoId | null {
     return row?.youtube_id ?? null;
 }
 
-/**
- * Records a completed cache download. False when the video was removed, blocked, or otherwise
- * stopped being watchable while downloading: the caller must then delete the file.
- */
 export function finishCache(youtubeId: VideoId, path: string): boolean {
     const watchable = watchableFor("");
     const row = database
@@ -119,14 +102,12 @@ export function failCache(youtubeId: VideoId, message: string): void {
     ]);
 }
 
-/** Forgets a cached file (the caller deletes it from disk). */
 export function clearCache(youtubeId: VideoId): void {
     database.run("UPDATE videos SET cache_status = 'none', cache_path = '', cache_error = '' WHERE youtube_id = ?", [
         youtubeId,
     ]);
 }
 
-/** Ready cache files, least recently played first. */
 export function getCacheEntries(): Video[] {
     return database
         .query<VideoRow, []>(

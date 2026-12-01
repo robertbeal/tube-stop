@@ -8,7 +8,6 @@ export const replacementPassword = "a brand new passphrase";
 
 const setupCodePattern = /enter this setup code: ([A-Z0-9]{4}-[A-Z0-9]{4})/;
 
-/** The setup code the app printed to its log, or an empty string if it printed none. */
 export function loggedSetupCode(environment: Environment): string {
     return (
         environment.logs.map((message) => setupCodePattern.exec(message)?.[1]).find((code) => code !== undefined) ?? ""
@@ -45,7 +44,6 @@ export async function failLogins(environment: Environment, count: number): Promi
     }
 }
 
-/** The cookie header value of a successful login, or undefined if the login was refused. */
 export async function tryLogIn(
     environment: Environment,
     username: string,
@@ -58,7 +56,6 @@ export async function tryLogIn(
         ?.split(";")[0];
 }
 
-/** Changes the password and returns the message shown on the page the app redirects to. */
 export async function changePassword(
     environment: Environment,
     cookie: string,
@@ -76,7 +73,6 @@ function expectRedirect(response: Response): void {
     }
 }
 
-/** The same app and database, but served by a differently configured password hasher. */
 export function withHasher(environment: Environment, hasher: PasswordHasher): Environment {
     return { ...environment, app: createApp({ hasher }) };
 }

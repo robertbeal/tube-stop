@@ -1,7 +1,6 @@
 import { config } from "../shared/config.ts";
 import { deleteUsers } from "./users.ts";
 
-/** Removes the admin account so a new one can be created from the setup page. */
 export function resetAdmin(output: (line: string) => void): void {
     const removed = deleteUsers();
     output(

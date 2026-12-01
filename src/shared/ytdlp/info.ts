@@ -1,6 +1,5 @@
 import type { Channel, Video, VideoId } from "./types.ts";
 
-/** What `yt-dlp -J` prints for a video, channel or playlist. Every field may be missing. */
 export type Info = {
     _type?: string;
     id?: string;
@@ -18,7 +17,6 @@ const videoIdPattern = /^[A-Za-z0-9_-]{11}$/u;
 const compactDate = /^(\d{4})(\d{2})(\d{2})$/u;
 const videosSuffix = / - Videos$/u;
 
-/** The one way to make a `VideoId`: anything that is not a YouTube video id gives undefined. */
 export function parseVideoId(value: string | undefined): VideoId | undefined {
     return value !== undefined && isVideoId(value) ? value : undefined;
 }
@@ -27,7 +25,6 @@ function isVideoId(value: string): value is VideoId {
     return videoIdPattern.test(value);
 }
 
-/** The first of the values that is not missing or empty, as yt-dlp leaves some fields blank rather than out. */
 function firstNonEmpty(...values: (string | undefined)[]): string {
     return values.find((value) => value !== undefined && value !== "") ?? "";
 }
@@ -39,7 +36,6 @@ function publishedAt(info: Info): number {
     return Number.isNaN(seconds) ? 0 : Math.trunc(seconds);
 }
 
-/** The video, or undefined when yt-dlp gave no valid YouTube video id. */
 export function toVideo(info: Info): Video | undefined {
     const id = parseVideoId(info.id);
     if (id === undefined) {

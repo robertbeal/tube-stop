@@ -12,11 +12,6 @@ import { staticFiles } from "./assets.ts";
 import { pwaRoutes } from "./pwa.ts";
 import type { AppOptions, Services } from "./services.ts";
 
-/**
- * Rejects cross-site requests that change something. Browsers say where a request came from:
- * `Sec-Fetch-Site` where they support it, otherwise `Origin`, which must match the host.
- * Requests with neither header do not come from a browser, so they pass.
- */
 const crossOriginProtection = createMiddleware(async (context, next) => {
     const methods = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -44,7 +39,6 @@ function withDefaults(options: AppOptions): Services {
     };
 }
 
-/** Builds the Tube Stop web app: the child-facing pages and the admin area. */
 export function createApp(options: AppOptions = {}): Hono {
     const services = withDefaults(options);
     const { routes: signInRoutes, requireLogin } = authRoutes(services);
@@ -71,7 +65,7 @@ export function createApp(options: AppOptions = {}): Hono {
     }
 
     if (countUsers() === 0) {
-        currentSetupCode(services.setupCode); // print the setup code at startup, where the admin will look
+        currentSetupCode(services.setupCode);
     }
 
     return app;

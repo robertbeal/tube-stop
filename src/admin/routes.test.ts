@@ -188,7 +188,7 @@ describe("video actions", () => {
         insertVideo(synced);
 
         const message = redirectMessage(await adminPost(environment, `/admin/videos/${videoId}/remove`));
-        insertVideo(synced); // the next hourly sync
+        insertVideo(synced);
 
         expect(message).toBe("Removed. It stays blocked so syncing the channel cannot bring it back.");
         expect((await send(environment, `/watch/${videoId}`)).status).toBe(404);
@@ -201,7 +201,7 @@ describe("video actions", () => {
 
     test("removing a standalone video also deletes its saved thumbnail", async () => {
         const environment = await environmentWithSong();
-        await send(environment, `/thumb/${videoId}`); // saves it
+        await send(environment, `/thumb/${videoId}`);
         const saved = join(environment.thumbDir, `${videoId}.jpg`);
         expect(await exists(saved)).toBe(true);
 

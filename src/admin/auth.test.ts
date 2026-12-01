@@ -162,7 +162,7 @@ describe("logging in", () => {
         await postLogin(environment, loginForm(adminUsername, "whatever-password"));
 
         expect(dummiesAfterUnknownUser).toBe(1);
-        expect(dummyChecks.mock.calls.length).toBe(1); // a known user costs one real check and no extra dummy
+        expect(dummyChecks.mock.calls.length).toBe(1);
         expect(realChecks.mock.calls.length - realChecksAfterUnknownUser).toBe(1);
         dummyChecks.mockRestore();
         realChecks.mockRestore();

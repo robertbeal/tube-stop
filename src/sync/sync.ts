@@ -7,11 +7,9 @@ import { errorMessage } from "../shared/errors.ts";
 import { logger } from "../shared/logger.ts";
 import { getChannelVideos } from "../shared/ytdlp/resolve.ts";
 
-/** How many of a channel's newest videos each sync looks at. */
 const recentVideos = 50;
 const perChannelTimeoutMs = 3 * 60 * 1000;
 
-/** Syncs once straight away, then on every interval, until `signal` aborts. */
 export async function runSync(signal: AbortSignal): Promise<void> {
     await syncChannels(signal);
     while (!signal.aborted) {
@@ -20,7 +18,6 @@ export async function runSync(signal: AbortSignal): Promise<void> {
     }
 }
 
-/** Syncs every channel. It never rejects, because it also runs on its own when the admin asks for a sync. */
 export async function syncChannels(signal: AbortSignal): Promise<void> {
     if (signal.aborted) {
         return;

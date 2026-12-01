@@ -47,7 +47,6 @@ import { AdminPage } from "./views.tsx";
 
 const resolveTimeoutMs = 90 * 1000;
 
-/** Runs a database change; a missing row or other failure becomes the message to show the admin. */
 function messageFrom<Result>(change: () => Result): { ok: true; value: Result } | { ok: false; message: string } {
     try {
         return { ok: true, value: change() };
@@ -62,7 +61,6 @@ function isTopicAction(value: string): value is TopicAction {
     return value === "update" || value === "delete" || value === "up" || value === "down";
 }
 
-/** The password-protected admin pages. Mount them behind the login middleware. */
 export function adminRoutes(services: Services): Hono<AuthEnv> {
     const routes = new Hono<AuthEnv>();
 
@@ -233,7 +231,6 @@ export function adminRoutes(services: Services): Hono<AuthEnv> {
     return routes;
 }
 
-/** The topics named by ticked boxes, or undefined if any of them is not a topic number. */
 function parseTopicIds(values: string[]): TopicId[] | undefined {
     const ids = values.map(parseTopicId);
     return ids.every((id) => id !== undefined) ? ids : undefined;
@@ -247,12 +244,10 @@ type Notice = { message: string; kind: MessageKind };
 
 type ActionOutcome = "unknown-action" | Notice;
 
-/** "Done" when the change worked, and the reason it did not when it failed. */
 function done(change: { ok: true } | { ok: false; message: string }): Notice {
     return change.ok ? { message: "Done", kind: "success" } : { message: change.message, kind: "error" };
 }
 
-/** The message when it worked, or a warning when some files could not be deleted afterwards. */
 function withFileFailures(message: string, failures: Error[]): Notice {
     return failures.length > 0
         ? {
