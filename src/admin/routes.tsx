@@ -189,33 +189,9 @@ export function adminRoutes(services: Services): Hono<AuthEnv> {
         return redirectWithMessage(context, action === "delete" ? "Topic deleted" : "Done", "success");
     });
 
-    routes.post("/channels/:id/topics", async (context) => {
-        const id = parseChannelId(context.req.param("id"));
-        if (id === undefined) {
-            return context.notFound();
-        }
-        const topicIds = parseTopicIds(await formValues(context, "topic"));
-        return redirectWithMessage(
-            context,
-            ...(topicIds === undefined
-                ? (["Unknown topic", "error"] as const)
-                : outcomeOf(messageFrom(() => setChannelTopics(id, topicIds)))),
-        );
-    });
+    addTopicsRoute(routes, "/channels/:id/topics", parseChannelId, setChannelTopics);
 
-    routes.post("/videos/:id/topics", async (context) => {
-        const id = parseVideoId(context.req.param("id"));
-        if (id === undefined) {
-            return context.notFound();
-        }
-        const topicIds = parseTopicIds(await formValues(context, "topic"));
-        return redirectWithMessage(
-            context,
-            ...(topicIds === undefined
-                ? (["Unknown topic", "error"] as const)
-                : outcomeOf(messageFrom(() => setVideoTopics(id, topicIds)))),
-        );
-    });
+    addTopicsRoute(routes, "/videos/:id/topics", parseVideoId, setVideoTopics);
 
     routes.post("/videos/:id/:action", async (context) => {
         const id = parseVideoId(context.req.param("id"));
@@ -236,8 +212,26 @@ function parseTopicIds(values: string[]): TopicId[] | undefined {
     return ids.every((id) => id !== undefined) ? ids : undefined;
 }
 
-function outcomeOf(change: { ok: true } | { ok: false; message: string }): readonly [string, MessageKind] {
-    return change.ok ? ["Topics saved", "success"] : [change.message, "error"];
+function addTopicsRoute<Id>(
+    routes: Hono<AuthEnv>,
+    path: string,
+    parseId: (value: string) => Id | undefined,
+    save: (id: Id, topicIds: TopicId[]) => void,
+): void {
+    routes.post(path, async (context) => {
+        const id = parseId(context.req.param("id") ?? "");
+        if (id === undefined) {
+            return context.notFound();
+        }
+        const topicIds = parseTopicIds(await formValues(context, "topic"));
+        if (topicIds === undefined) {
+            return redirectWithMessage(context, "Unknown topic", "error");
+        }
+        const saved = messageFrom(() => save(id, topicIds));
+        return saved.ok
+            ? redirectWithMessage(context, "Topics saved", "success")
+            : redirectWithMessage(context, saved.message, "error");
+    });
 }
 
 type Notice = { message: string; kind: MessageKind };

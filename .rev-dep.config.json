@@ -7,17 +7,65 @@
             "path": ".",
             "prodEntryPoints": ["src/main.ts"],
             "devEntryPoints": ["src/**/*.test.ts", "tests/*.ts", "src/**/*.d.ts"],
-            "circularImportsDetection": { "enabled": true },
-            "orphanFilesDetection": { "enabled": true },
-            "unusedExportsDetection": { "enabled": true },
+            "circularImportsDetection": {
+                "enabled": true
+            },
+            "orphanFilesDetection": {
+                "enabled": true
+            },
+            "unusedExportsDetection": {
+                "enabled": true
+            },
             "unusedNodeModulesDetection": {
                 "enabled": true,
                 "pkgJsonFieldsWithBinaries": ["scripts"]
             },
-            "missingNodeModulesDetection": { "enabled": true },
-            "unresolvedImportsDetection": { "enabled": true },
-            "devDepsUsageOnProdDetection": { "enabled": true },
-            "duplicatedCodeDetection": { "enabled": true }
+            "missingNodeModulesDetection": {
+                "enabled": true
+            },
+            "unresolvedImportsDetection": {
+                "enabled": true
+            },
+            "devDepsUsageOnProdDetection": {
+                "enabled": true
+            },
+            "duplicatedCodeDetection": {
+                "enabled": true,
+                "blindIdentifiers": true,
+                "blindStrings": true,
+                "blindNumbers": true,
+                "minDepth": 2,
+                "ignoreFiles": ["**/*.test.ts", "tests/**", "**/test-helpers.ts"]
+            },
+            "moduleBoundaries": [
+                {
+                    "name": "shared-is-below-features",
+                    "pattern": "src/shared/**",
+                    "deny": ["src/admin/**", "src/user/**", "src/sync/**", "src/web/**"]
+                },
+                {
+                    "name": "user-cannot-reach-admin-or-sync",
+                    "pattern": "src/user/**",
+                    "deny": ["src/admin/**", "src/sync/**"]
+                },
+                {
+                    "name": "sync-is-headless",
+                    "pattern": "src/sync/**",
+                    "deny": ["src/admin/**", "src/user/**", "src/web/**"]
+                }
+            ],
+            "restrictedDirectImportersDetection": [
+                {
+                    "enabled": true,
+                    "files": ["src/web/app.tsx"],
+                    "allowImporters": ["src/serve.ts", "tests/harness.ts", "src/**/test-helpers.ts"]
+                }
+            ],
+            "restrictedImportsDetection": {
+                "enabled": true,
+                "entryPoints": ["src/main.ts"],
+                "denyFiles": ["**/*.test.ts", "tests/**", "**/test-helpers.ts"]
+            }
         }
     ]
 }
