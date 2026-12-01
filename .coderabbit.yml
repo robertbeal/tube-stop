@@ -1,0 +1,130 @@
+language: "en-GB"
+
+tone_instructions: "Be specific and actionable. Explain the why behind suggestions. Prioritise by severity: critical, important, suggestion. Label uncertain points as questions. Do not suggest changes based on personal preference."
+
+reviews:
+  profile: "chill"
+  poem: false
+  high_level_summary: false
+  in_progress_fortune: false
+  sequence_diagrams: false
+  auto_review:
+    enabled: true
+    drafts: true
+    auto_pause_after_reviewed_commits: 3
+    labels: ["!skip-review"]
+  path_filters:
+    - "!**/*.md"
+    - "!bun.lock"
+    - "!src/web/static/bootstrap.min.css"
+    - "!src/web/static/icons/**"
+  pre_merge_checks:
+    custom_checks:
+      - name: "Checks are not weakened"
+        mode: "error"
+        instructions: |
+          Fail this check if the pull request weakens how the codebase is checked, unless the PR description explicitly justifies it. Name the file and line for each finding.
+          Fail when the PR does any of the following:
+          - Sets a rule in biome.json to "off" or "warn", lowers its level, or removes a rule.
+          - Adds an entry under "overrides" in biome.json that turns rules off or exempts files, or narrows "files.includes".
+          - Adds a "biome-ignore", "@ts-expect-error", "@ts-ignore" or "eslint-disable" comment.
+          - Weakens, skips or deletes a test in tests/comments.test.ts or tests/conventions.test.ts (test.skip, test.todo, a removed assertion), or removes files from what they scan.
+          - Loosens tsconfig.json (for example strict, noUnused* or skipLibCheck) or knip.json.
+          - Changes the "check", "typecheck", "lint", "knip" or "test" scripts in package.json so they run fewer checks.
+          - Skips, deletes or weakens an existing test just to make a change pass.
+          Pass when none of these apply. Do not fail for adding stricter rules, tests or checks.
+      - name: "Migrations are append-only"
+        mode: "error"
+        instructions: |
+          Fail this check if the pull request edits, reorders or removes an existing migration in src/shared/db/schema.ts. That means the SQL of any migration already in the exported `migrations` array, or the order of that array. Adding a new migration at the end of the array is the only allowed change.
+          Name the migration that was changed. Pass when the existing migrations are untouched.
+      - name: "No new dependencies without a reason"
+        mode: "warning"
+        instructions: |
+          Warn when package.json gains an entry under "dependencies" or "devDependencies", or a second lockfile appears (package-lock.json, pnpm-lock.yaml, yarn.lock). The only lockfile is bun.lock.
+          Pass when the PR description says why the dependency is needed. Name each added package.
+      - name: "Conventional commit PR title"
+        mode: "warning"
+        instructions: |
+          The PR title must follow conventional commits: "feat:", "fix:", "chore:", "docs:", "refactor:", "test:" or "ci:", optionally with a scope, then a short description.
+          semantic-release works out the next version from these, so a "feat" or "fix" releases a version and the others do not. Warn when the title does not match, or when the type does not fit the change (for example a "chore" that changes how the app behaves).
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        Focus only on issues supported by the code or established project conventions. Assume existing code is correct unless there is evidence otherwise.
+
+        Identify:
+        - Bugs
+        - Security vulnerabilities
+        - Performance bottlenecks or inefficient algorithms
+        - Maintainability concerns
+        - Behaviour changes that are missing tests or only weakly tested
+
+        Project rules (see AGENTS.md):
+        - Code has no comments, including JSDoc. Names, types and test names carry the meaning.
+        - Code used by one feature lives in that feature's folder, not in src/shared.
+        - The stack is Bun, Hono and bun:sqlite. Do not suggest Node-only APIs, npm, pnpm or yarn.
+
+        Adversarial checks (on every review):
+        - Actively look for reasons this change should NOT be merged, not just confirmation that it looks fine
+        - Race conditions and concurrency hazards (shared state, ordering assumptions, non-atomic read-modify-write). Only raise these when you can point to the specific shared state or the operations that can interleave
+        - Incomplete or swallowed error handling, including unhandled promise rejections and partial rollback on failure
+        - Gaps between the stated requirement/spec and what the code actually does, including unhandled edge cases
+        - Recurrence of bug patterns already fixed elsewhere in this codebase
+        - Departures from existing patterns and conventions (naming, immutability, testing), even where the new code is individually correct. Consistency with established conventions takes priority over a locally "better" approach
+    - path: "**/*.test.ts"
+      instructions: |
+        Test quality checks:
+        - Error paths and edge cases are covered, not only the happy path
+        - Test names state the behaviour and the reason, because comments are not allowed
+        - Tests use the stub yt-dlp and no network, and do not depend on the order of other tests
+    - path: "tests/**"
+      instructions: |
+        Shared test setup and helpers.
+        - Helpers stay generic and do not duplicate logic that belongs in src/
+    - path: "src/admin/**"
+      instructions: |
+        Admin area, protected by a password login:
+        - Check that every route is behind the login middleware, except sign-in and first-run setup
+        - Check that responses and logs do not leak passwords, hashes, session tokens or the setup code
+        - Check that failed logins cost the same time and give the same message whether or not the username exists
+        - Check that state-changing requests are protected against cross-site requests
+    - path: "src/user/**"
+      instructions: |
+        Child-facing pages, which have no login:
+        - Only videos the child may watch are listed, played or served. A blocked or unallowed video must never be reachable by id
+        - File serving only reads inside the media and cache folders and cannot be pointed elsewhere with a crafted path or range
+        - Pages and endpoints never reveal admin data
+    - path: "src/shared/db/**"
+      instructions: |
+        Data access with bun:sqlite:
+        - Values go in as bound parameters, never concatenated into SQL
+        - Changes that must happen together are in one transaction
+        - Never edit an existing migration; append a new one
+    - path: "src/sync/**"
+      instructions: |
+        Background sync and downloads:
+        - Work stops when the shutdown signal aborts, and does not leave a download in a stuck state
+        - Failures are logged and do not stop the loop
+        - Files are deleted when a video is unpinned, blocked or removed while it downloads
+    - path: "src/shared/ytdlp/**"
+      instructions: |
+        yt-dlp is run as a child process:
+        - Arguments are passed as an array, never through a shell, and a user-supplied URL cannot be read as an option
+        - Output is parsed defensively, as every field may be missing
+    - path: "src/web/static/**"
+      instructions: |
+        Browser scripts and the service worker, which cannot be unit tested:
+        - Pages must keep working without a connection, and a changed file must change the service worker fingerprint so browsers install the new worker
+        - Reports of plays and watches made offline are sent once, never twice
+  tools:
+    eslint:
+      enabled: false
+    biome:
+      enabled: false
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "AGENTS.md"
