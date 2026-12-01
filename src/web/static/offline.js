@@ -335,7 +335,9 @@
         const left = offline ? [] : pins.filter((pin) => pin.state !== "saved" && pin.state !== "failed");
         const current = left.find((pin) => pin.state === "downloading");
         statusBadge.hidden = onWatchPage || left.length === 0;
-        statusBadge.textContent = `Pinning ${left.length === 1 ? "1 video" : `${left.length} videos`}${current ? `: ${percent(current)}%` : "…"}`;
+        const videos = left.length === 1 ? "1 video" : `${left.length} videos`;
+        const progress = current ? `: ${percent(current)}%` : "…";
+        statusBadge.textContent = `Pinning ${videos}${progress}`;
     }
 
     function render() {
@@ -435,8 +437,8 @@
     }
 
     async function sync() {
-        const wasOffline = offline;
         const reachable = await checkServer();
+        const wasOffline = offline;
         offline = !reachable;
         render();
         if (wasOffline && reachable) {

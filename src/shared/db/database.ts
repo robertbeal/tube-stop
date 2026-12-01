@@ -21,7 +21,7 @@ function migrate(connection: Database): void {
     if (version > migrations.length) {
         throw new Error(`database schema version ${version} is newer than this build supports (${migrations.length})`);
     }
-    migrations.slice(version).forEach((migration, index) => {
+    for (const [index, migration] of migrations.slice(version).entries()) {
         const number = version + index + 1;
         connection
             .transaction(() => {
@@ -29,7 +29,7 @@ function migrate(connection: Database): void {
                 connection.run(`PRAGMA user_version = ${number}`);
             })
             .immediate();
-    });
+    }
 }
 
 function openDatabaseInDataDir(): Database {

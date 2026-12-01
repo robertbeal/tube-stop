@@ -335,12 +335,10 @@ async function tell(message) {
 // What every open page needs to draw the pin buttons, the Pinned row and the badges.
 async function broadcast() {
     const kept = await heldVideos();
-    const pins = (await allPins())
-        .sort((a, b) => b.pinnedAt - a.pinnedAt)
-        .map((pin) => ({
-            ...pin,
-            ...(kept.has(pin.id) ? { state: "saved" } : (progress.get(pin.id) ?? { state: "waiting" })),
-        }));
+    const pins = (await allPins()).sort((a, b) => b.pinnedAt - a.pinnedAt);
+    for (const pin of pins) {
+        Object.assign(pin, kept.has(pin.id) ? { state: "saved" } : (progress.get(pin.id) ?? { state: "waiting" }));
+    }
     await tell({ type: "state", pins, full: [...full] });
 }
 
@@ -445,34 +443,43 @@ async function download(id) {
     }
 }
 
+// The next pinned video that is not here yet and has not been tried in this run.
+async function nextToDownload(tried) {
+    const kept = await heldVideos();
+    return (await allPins()).find((pin) => !(kept.has(pin.id) || tried.has(pin.id)));
+}
+
+// Downloads one pinned video and deals with how that can fail. False means there is no connection, so the rest
+// would fail too.
+async function downloadPinned(id) {
+    try {
+        await download(id);
+    } catch (error) {
+        if (error instanceof Gone) {
+            await removePin(id);
+        } else if (error instanceof Unfinished) {
+            /* still waiting: tried again next time */
+        } else if (error.name === "QuotaExceededError") {
+            await removePin(id);
+            full.add(id);
+        } else if (error instanceof TypeError) {
+            return false;
+        } else if (error.name !== "AbortError") {
+            progress.set(id, { state: "failed" });
+        }
+    }
+    return true;
+}
+
 // Downloads the pinned videos that are not here yet, one at a time. Each is tried once per run.
 function work() {
     running ??= (async () => {
         const tried = new Set();
         try {
-            for (;;) {
-                const kept = await heldVideos();
-                const next = (await allPins()).find((pin) => !(kept.has(pin.id) || tried.has(pin.id)));
-                if (!next) {
-                    return;
-                }
+            for (let next = await nextToDownload(tried); next; next = await nextToDownload(tried)) {
                 tried.add(next.id);
-                try {
-                    await download(next.id);
-                } catch (error) {
-                    if (error instanceof Gone) {
-                        await removePin(next.id);
-                    } else if (error instanceof Unfinished) {
-                        /* still waiting: tried again next time */
-                    } else if (error.name === "QuotaExceededError") {
-                        await removePin(next.id);
-                        full.add(next.id);
-                    } else if (error.name !== "AbortError") {
-                        if (error instanceof TypeError) {
-                            return; // no connection: the rest would fail too
-                        }
-                        progress.set(next.id, { state: "failed" });
-                    }
+                if (!(await downloadPinned(next.id))) {
+                    return;
                 }
                 await broadcast();
             }

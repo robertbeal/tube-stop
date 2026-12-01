@@ -91,6 +91,11 @@ function useCacheLimits(cacheTtlMs: number, cacheMaxBytes: number): void {
     config.cacheMaxBytes = cacheMaxBytes;
 }
 
+/** Runs yt-dlp as `binary` for this test. The setup puts the setting back after the test. */
+function useYtdlp(binary: string): void {
+    config.ytdlpBin = binary;
+}
+
 function addVideo(youtubeId: VideoId): void {
     allowVideo({
         youtubeId,
@@ -356,7 +361,7 @@ describe("with a stub yt-dlp", () => {
         addVideo(id);
         pinVideo(id);
 
-        config.ytdlpBin = stub.binary;
+        useYtdlp(stub.binary);
         await processPin(neverAborted);
 
         expect(getVideo(id)?.filePath).toBe(outputPath);

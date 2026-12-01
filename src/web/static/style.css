@@ -19,7 +19,7 @@
 /* Channel filter: big targets for a finger, and it stays in view while scrolling. */
 .channel-bar {
     position: sticky;
-    top: var(--connection-bar-height, 0px);
+    top: var(--connection-bar-height, 0);
     z-index: 5;
     padding-top: 0.5rem;
     background: var(--bs-body-bg);

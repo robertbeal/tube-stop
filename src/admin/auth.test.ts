@@ -189,9 +189,10 @@ describe("logging in", () => {
         expect(getUserByUsername(adminUsername)?.passwordHash).toBe(before);
     });
 
-    test("HTTP basic credentials no longer work", async () => {
+    test("basic HTTP credentials no longer work", async () => {
         const environment = await buildEnvironment();
-        const authorization = `Basic ${btoa(`${adminUsername}:${adminPassword}`)}`;
+        const credentials = btoa(`${adminUsername}:${adminPassword}`);
+        const authorization = `Basic ${credentials}`;
         const response = await send(environment, "/admin", { headers: { authorization } });
         expect(response.status).toBe(303);
     });

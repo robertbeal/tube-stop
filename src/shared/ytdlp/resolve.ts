@@ -11,8 +11,9 @@ export async function resolveUrl(binary: string, url: string, signal: AbortSigna
     );
 
     const info: Info = JSON.parse(output);
+    const { _type: kind } = info;
 
-    if (info._type === "playlist") {
+    if (kind === "playlist") {
         return toChannel(info);
     }
 
@@ -48,5 +49,5 @@ export async function getChannelVideos(
     return (response.entries ?? [])
         .map(toVideo)
         .filter((video) => video !== undefined)
-        .map((video) => ({ ...video, channel: { ...video.channel, id: video.channel.id || channelId } }));
+        .map((video) => Object.assign(video, { channel: { ...video.channel, id: video.channel.id || channelId } }));
 }

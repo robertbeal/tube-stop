@@ -60,8 +60,7 @@
                     "options": {
                         "max": 5
                     }
-                },
-                "useWhile": "off"
+                }
             },
             "nursery": {
                 "noFloatingPromises": "error",
@@ -125,7 +124,15 @@
                 "useMathAbs": "error",
                 "useDisposables": "error",
                 "useCapitalizedConstructors": "error",
-                "noReturnArrayPush": "error"
+                "noReturnArrayPush": "error",
+                "noArrayForEach": "error",
+                "useAtomicUpdates": "error",
+                "noMapSpread": "error",
+                "noNestedTemplateLiterals": "error",
+                "noExcessiveNestedBlocks": "error",
+                "noDanglingUnderscore": "error",
+                "noZeroLengthUnit": "error",
+                "useLowercaseTestTitle": "error"
             },
             "correctness": {
                 "noNodejsModules": "off",

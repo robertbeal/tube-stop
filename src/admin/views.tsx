@@ -44,14 +44,14 @@ const PostButton: FC<{
     </form>
 );
 
-const TopicBadge: FC<{ topic: Topic; inherited?: boolean }> = ({ topic, inherited = false }) => (
-    <span
-        class={`badge ${inherited ? `text-bg-light border text-${topic.color}-emphasis` : `text-bg-${topic.color}`}`}
-        title={inherited ? "From its channel" : undefined}
-    >
-        {topic.emoji} {topic.name}
-    </span>
-);
+const TopicBadge: FC<{ topic: Topic; inherited?: boolean }> = ({ topic, inherited = false }) => {
+    const colours = inherited ? `text-bg-light border text-${topic.color}-emphasis` : `text-bg-${topic.color}`;
+    return (
+        <span class={`badge ${colours}`} title={inherited ? "From its channel" : undefined}>
+            {topic.emoji} {topic.name}
+        </span>
+    );
+};
 
 /** The topics something has, and a box of ticks to change them. `inherited` are shown but come from elsewhere. */
 const TopicPicker: FC<{ action: string; topics: Topic[]; chosen: TopicId[]; inherited?: TopicId[] }> = ({

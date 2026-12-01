@@ -140,9 +140,9 @@ export function moveTopic(id: TopicId, direction: "up" | "down"): void {
                 return;
             }
             [ids[index], ids[other]] = [ids[other] as TopicId, ids[index] as TopicId];
-            ids.forEach((topicId, position) => {
+            for (const [position, topicId] of ids.entries()) {
                 database.run("UPDATE topics SET position = ? WHERE id = ?", [position + 1, topicId]);
-            });
+            }
         })
         .immediate();
 }
@@ -266,7 +266,7 @@ export function getWatchableVideosWithoutTopic(page: Page, hideWatched = false):
 export function getShelves(perShelf: number, hideWatched = false): { shelves: Shelf[]; other: VideoPage } {
     const page = { limit: perShelf, offset: 0 };
     const shelves = getTopics()
-        .map((topic) => ({ topic, ...getWatchableVideosInTopic(topic.id, page, hideWatched) }))
+        .map((topic) => Object.assign(getWatchableVideosInTopic(topic.id, page, hideWatched), { topic }))
         .filter((shelf) => shelf.total > 0);
     return { shelves, other: getWatchableVideosWithoutTopic(page, hideWatched) };
 }
