@@ -6,7 +6,7 @@ import { humanBytes, timeAgo } from "../web/format.ts";
 import { Layout } from "../web/layout.tsx";
 import type { Pagination } from "../web/paging.ts";
 
-export type AdminProps = {
+type AdminProps = {
     username: string;
     message: string;
     messageKind: string;

@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { errorMessage } from "./errors.ts";
 
-export type Config = {
+type Config = {
     host: string;
     port: number;
     dataDir: string;

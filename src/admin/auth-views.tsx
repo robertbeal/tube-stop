@@ -1,7 +1,7 @@
 import type { FC } from "hono/jsx";
 import { Layout } from "../web/layout.tsx";
 
-export type LoginProps = {
+type LoginProps = {
     next: string;
     username?: string;
     error?: string;

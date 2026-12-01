@@ -11,6 +11,7 @@
         "@biomejs/biome": "^2.6.7",
         "@types/bun": "^1.4.4",
         "knip": "^6.49.0",
+        "rev-dep": "^3.4.0",
         "typescript": "^7.0.2",
       },
     },
@@ -124,6 +125,16 @@
 
     "@oxc-resolver/binding-win32-x64-msvc": ["@oxc-resolver/binding-win32-x64-msvc@11.24.2", "", { "os": "win32", "cpu": "x64" }, "sha512-UqGPmo56KDfLlfXFAFIrNflHT8tFxWGEivWg3Zeyp4Uy2NlKN1FGPr6/BxcLGG3+kZ6Wp14g5Uj+n71boqZfiw=="],
 
+    "@rev-dep/darwin-arm64": ["@rev-dep/darwin-arm64@3.4.0", "", { "os": "darwin", "cpu": "arm64" }, "sha512-bffYRvXKGTCFAn21Mb7ATmHjE4jM4kkOkZ4YtZREcnhM71m+NYNA3lsa3bdLsT9jUaNh+uQs3nrK8AQjEfIkUA=="],
+
+    "@rev-dep/darwin-x64": ["@rev-dep/darwin-x64@3.4.0", "", { "os": "darwin", "cpu": "x64" }, "sha512-8zoT23Fgdm34R3600O0RWy/ns8kfyAzAwCwSMhMmWP2X5/+/rWowzSnAf3lFsGmLEM1sC3EpLGnuUD/dL8hfMQ=="],
+
+    "@rev-dep/linux-arm64": ["@rev-dep/linux-arm64@3.4.0", "", { "os": "linux", "cpu": "arm64" }, "sha512-5FxmKC8mqk5Xbd/HhJ+6ALxnHPhErmvFpV/y/xNYLaGsHSDP4fihIRg9LanL+7ySWnBBG4z1VOPvMlcZ5rnHdg=="],
+
+    "@rev-dep/linux-x64": ["@rev-dep/linux-x64@3.4.0", "", { "os": "linux", "cpu": "x64" }, "sha512-2sF4G4XJWHRxCJHVNyXyCLy4s7Z5ZJqtnTVryjAxX2LpTRMuA96fc51vx3yxyDTX9b4KU1Lw2HQBmAas39M+MA=="],
+
+    "@rev-dep/win32-x64": ["@rev-dep/win32-x64@3.4.0", "", { "os": "win32", "cpu": "x64" }, "sha512-xQESdLdtwt31JfSdrtDJaiuMi3tk/NROZcuC7iFQV05+KXW4vQcqF6EqN/pLdkKVUuEeLcZV1O+dV9dz4FaNiA=="],
+
     "@standard-schema/spec": ["@standard-schema/spec@1.1.0", "", {}, "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="],
 
     "@tybys/wasm-util": ["@tybys/wasm-util@0.10.5", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA=="],
@@ -199,6 +210,8 @@
     "picomatch": ["picomatch@4.0.7", "", {}, "sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA=="],
 
     "resolve-pkg-maps": ["resolve-pkg-maps@1.0.0", "", {}, "sha512-seS2Tj26TBVOC2NIc2rOe2y2ZO7efxITtLZcGSOnHHNOQ7CkiUBfw0Iw2ck6xkIhPwLhKNLS8BO+hEpngQlqzw=="],
+
+    "rev-dep": ["rev-dep@3.4.0", "", { "optionalDependencies": { "@rev-dep/darwin-arm64": "3.4.0", "@rev-dep/darwin-x64": "3.4.0", "@rev-dep/linux-arm64": "3.4.0", "@rev-dep/linux-x64": "3.4.0", "@rev-dep/win32-x64": "3.4.0" }, "bin": { "rev-dep": "bin.js" } }, "sha512-N/imnPKHoHJwcKX44rDSLutwJBV6tHeR72uKXOtT8xKb/O7oxefVG6hTiRmVIwQJCl9fwqauwhzOjcEOp6dC3g=="],
 
     "smol-toml": ["smol-toml@1.9.1", "", {}, "sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ=="],
 

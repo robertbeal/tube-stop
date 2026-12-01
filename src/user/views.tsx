@@ -191,7 +191,7 @@ const FilterBar: FC<{ watched?: { hidden: boolean; here: string } | undefined }>
     </div>
 );
 
-export type IndexProps = {
+type IndexProps = {
     videos: Video[];
     channels: Pick<Channel, "youtubeId" | "name">[];
     current: string;

@@ -1,0 +1,23 @@
+{
+    "configVersion": "2.2",
+    "$schema": "https://github.com/jayu/rev-dep/blob/master/config-schema/2.2.schema.json?raw=true",
+    "customAssetExtensions": ["txt"],
+    "workspaces": [
+        {
+            "path": ".",
+            "prodEntryPoints": ["src/main.ts"],
+            "devEntryPoints": ["src/**/*.test.ts", "tests/*.ts", "src/**/*.d.ts"],
+            "circularImportsDetection": { "enabled": true },
+            "orphanFilesDetection": { "enabled": true },
+            "unusedExportsDetection": { "enabled": true },
+            "unusedNodeModulesDetection": {
+                "enabled": true,
+                "pkgJsonFieldsWithBinaries": ["scripts"]
+            },
+            "missingNodeModulesDetection": { "enabled": true },
+            "unresolvedImportsDetection": { "enabled": true },
+            "devDepsUsageOnProdDetection": { "enabled": true },
+            "duplicatedCodeDetection": { "enabled": true }
+        }
+    ]
+}

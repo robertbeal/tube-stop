@@ -9,7 +9,7 @@ Tube Stop is a Bun + Hono + `bun:sqlite` app. See `README.md` for what it does a
 
 ## Before you finish
 
-- Run `bun run check`. It runs the typecheck, Biome lint, knip and all the tests, and it must pass.
+- Run `bun run check`. It runs the typecheck, Biome lint, knip, rev-dep and all the tests, and it must pass.
 - Fix what it reports. Do not loosen `biome.json`, `knip.json` or `tsconfig.json`, or add `biome-ignore` comments, to make it pass. If a rule really is wrong for a file, say so and ask first.
 - `bun run format` applies Biome's formatting and safe fixes.
 
