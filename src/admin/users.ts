@@ -47,7 +47,7 @@ export function getUserById(id: number): User | null {
 }
 
 export function updatePassword(id: number, passwordHash: string): void {
-    const changes = database.run("UPDATE users SET password_hash = ? WHERE id = ?", [passwordHash, id]).changes;
+    const { changes } = database.run("UPDATE users SET password_hash = ? WHERE id = ?", [passwordHash, id]);
     if (changes === 0) {
         throw new NotFoundError();
     }

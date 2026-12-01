@@ -39,8 +39,8 @@ export function timeAgo(unixSeconds: number): string {
     if (elapsedSeconds < 3600) {
         return pluralAgo(Math.floor(elapsedSeconds / 60), "minute");
     }
-    if (elapsedSeconds < 86400) {
+    if (elapsedSeconds < 86_400) {
         return pluralAgo(Math.floor(elapsedSeconds / 3600), "hour");
     }
-    return pluralAgo(Math.floor(elapsedSeconds / 86400), "day");
+    return pluralAgo(Math.floor(elapsedSeconds / 86_400), "day");
 }

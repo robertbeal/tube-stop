@@ -67,7 +67,7 @@ describe("loadConfig", () => {
 
     test("accepts the largest valid port and session length", () => {
         const config = loadConfig({ PORT: "65535", ADMIN_SESSION_DAYS: "400" });
-        expect(config.port).toBe(65535);
+        expect(config.port).toBe(65_535);
         expect(config.sessionLifetimeMs).toBe(400 * day);
     });
 

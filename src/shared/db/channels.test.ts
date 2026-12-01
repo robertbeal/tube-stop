@@ -81,6 +81,6 @@ describe("removing a channel", () => {
     });
 
     test("an unknown channel reports not found", async () => {
-        expect(() => deleteChannel(424242 as ChannelId)).toThrow(NotFoundError);
+        expect(() => deleteChannel(424_242 as ChannelId)).toThrow(NotFoundError);
     });
 });

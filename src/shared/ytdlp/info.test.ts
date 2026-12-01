@@ -22,14 +22,14 @@ describe("toVideo", () => {
                 channel: "Piano Guy",
                 channel_id: "UC123",
                 duration: 125,
-                timestamp: 1700000000,
+                timestamp: 1_700_000_000,
             }),
         ).toEqual({
             id: testVideoId("abcdefghijk"),
             title: "Moonlight Sonata",
             channel: { id: "UC123", name: "Piano Guy" },
             duration: 125,
-            publishedAt: 1700000000,
+            publishedAt: 1_700_000_000,
         });
     });
 
@@ -64,7 +64,7 @@ describe("toVideo", () => {
 
     describe("published date", () => {
         test("comes from the timestamp, cut to whole seconds", () => {
-            expect(videoFrom({ timestamp: 1700000000.7 }).publishedAt).toBe(1700000000);
+            expect(videoFrom({ timestamp: 1_700_000_000.7 }).publishedAt).toBe(1_700_000_000);
         });
 
         test("comes from the upload date, as midnight UTC, when there is no timestamp", () => {
@@ -72,7 +72,7 @@ describe("toVideo", () => {
         });
 
         test("the timestamp wins over the upload date", () => {
-            expect(videoFrom({ timestamp: 1700000000, upload_date: "20240305" }).publishedAt).toBe(1700000000);
+            expect(videoFrom({ timestamp: 1_700_000_000, upload_date: "20240305" }).publishedAt).toBe(1_700_000_000);
         });
 
         test("a zero timestamp falls back to the upload date", () => {

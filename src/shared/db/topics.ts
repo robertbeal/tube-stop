@@ -106,12 +106,12 @@ export function createTopic(name: string, emoji: string, color: string): Topic {
 /** Changes how a topic looks. Its address stays the same so that bookmarks keep working. */
 export function updateTopic(id: TopicId, name: string, emoji: string, color: string): void {
     const details = checkedDetails(name, emoji, color);
-    const changes = database.run("UPDATE topics SET name = ?, emoji = ?, color = ? WHERE id = ?", [
+    const { changes } = database.run("UPDATE topics SET name = ?, emoji = ?, color = ? WHERE id = ?", [
         details.name,
         details.emoji,
         details.color,
         id,
-    ]).changes;
+    ]);
     if (changes === 0) {
         throw new NotFoundError();
     }

@@ -111,7 +111,7 @@ export function allowVideo(video: NewVideo): void {
 
 /** Hides a video from the child, even if its channel is allowed. */
 export function blockVideo(youtubeId: VideoId): void {
-    const changes = database.run("UPDATE videos SET rule = 'block' WHERE youtube_id = ?", [youtubeId]).changes;
+    const { changes } = database.run("UPDATE videos SET rule = 'block' WHERE youtube_id = ?", [youtubeId]);
     if (changes === 0) {
         throw new NotFoundError();
     }

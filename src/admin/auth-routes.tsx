@@ -194,18 +194,11 @@ export function authRoutes(services: Services): {
             context.header("Retry-After", "60");
             return rejected(429, tooManyAttempts);
         }
-        if (!setupCodeMatches(setupCode, field("code"))) {
-            recordLoginFailure(limiter);
-            return rejected(401, "Wrong setup code. It is printed in the app's log.");
-        }
-        const problem = usernameProblem(username);
+        const problem = setupFormProblem(field, username, services);
         if (problem !== undefined) {
-            return rejected(422, problem);
+            return rejected(problem.status, problem.message);
         }
         const password = field("password");
-        if (field("confirm") !== password) {
-            return rejected(422, "The two passwords do not match.");
-        }
         try {
             const user = createFirstUser(username, await hashPassword(hasher, password));
             clearSetupCode(setupCode);
@@ -222,6 +215,26 @@ export function authRoutes(services: Services): {
     });
 
     return { routes, requireLogin };
+}
+
+/** What is wrong with the first-account form, if anything. A wrong setup code counts as a failed login attempt. */
+function setupFormProblem(
+    field: (name: string) => string,
+    username: string,
+    { limiter, setupCode }: Services,
+): { status: 401 | 422; message: string } | undefined {
+    if (!setupCodeMatches(setupCode, field("code"))) {
+        recordLoginFailure(limiter);
+        return { status: 401, message: "Wrong setup code. It is printed in the app's log." };
+    }
+    const problem = usernameProblem(username);
+    if (problem !== undefined) {
+        return { status: 422, message: problem };
+    }
+    if (field("confirm") !== field("password")) {
+        return { status: 422, message: "The two passwords do not match." };
+    }
+    return undefined;
 }
 
 /** Lets the logged-in admin set a new password. Every other session is ended, so a stolen or forgotten login stops working. */

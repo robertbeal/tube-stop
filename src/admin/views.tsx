@@ -205,16 +205,20 @@ const TopicsSection: FC<{ topics: Topic[] }> = ({ topics }) => (
     </details>
 );
 
+const VideoVisibility: FC<{ video: Video }> = ({ video }) => {
+    if (video.rule === "block") {
+        return <span class="badge text-bg-danger">blocked</span>;
+    }
+    return video.watchable ? (
+        <span class="badge text-bg-success">watchable</span>
+    ) : (
+        <span class="badge text-bg-secondary">hidden</span>
+    );
+};
+
 const VideoStatus: FC<{ video: Video }> = ({ video }) => (
     <>
-        {video.rule === "block" ? (
-            <span class="badge text-bg-danger">blocked</span>
-        ) : video.watchable ? (
-            <span class="badge text-bg-success">watchable</span>
-        ) : (
-            <span class="badge text-bg-secondary">hidden</span>
-        )}{" "}
-        {video.watchedAt > 0 && <span class="badge text-bg-success">watched</span>}{" "}
+        <VideoVisibility video={video} /> {video.watchedAt > 0 && <span class="badge text-bg-success">watched</span>}{" "}
         {video.pinned && <span class="badge text-bg-info">kept ({video.downloadStatus})</span>}
         {video.downloadError !== "" && <div class="small text-danger mt-1">{video.downloadError}</div>}
     </>

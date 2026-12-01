@@ -11,7 +11,7 @@
     "linter": {
         "enabled": true,
         "rules": {
-            "preset": "recommended",
+            "preset": "all",
             "a11y": {
                 "useMediaCaption": "off",
                 "useValidAnchor": "off",
@@ -25,18 +25,174 @@
                     }
                 },
                 "useBlockStatements": "error",
-                "noNegationElse": "error"
+                "noNegationElse": "error",
+                "noHeadElement": "off",
+                "noHexColors": "off",
+                "noImplicitBoolean": "off",
+                "noJsxLiterals": "off",
+                "noMagicNumbers": "off",
+                "noTernary": "off",
+                "noExcessiveLinesPerFile": "off",
+                "noExcessiveClassesPerFile": "off",
+                "useExportsLast": "off",
+                "useNamedCaptureGroup": "off",
+                "useNamingConvention": "off",
+                "useUnicodeRegex": "off",
+                "useConsistentTestIt": {
+                    "level": "error",
+                    "options": {
+                        "function": "test",
+                        "withinDescribe": "test"
+                    }
+                }
             },
             "suspicious": {
-                "noExplicitAny": "error"
+                "noExplicitAny": "error",
+                "noLeakedRender": "off",
+                "noUnknownAttribute": "off",
+                "useBaseline": "off",
+                "useAwait": "off"
             },
             "complexity": {
-                "noForEach": "error"
+                "noForEach": "error",
+                "noExcessiveLinesPerFunction": "off",
+                "noVoid": "off",
+                "useMaxParams": {
+                    "level": "error",
+                    "options": {
+                        "max": 5
+                    }
+                }
             },
             "nursery": {
                 "noFloatingPromises": "error",
-                "noMisusedPromises": "error"
+                "noMisusedPromises": "error",
+                "noBaseToString": "error",
+                "noConstantComparisons": "error",
+                "noDuplicateTypeConstituents": "error",
+                "noRedundantTypeConstituents": "error",
+                "noUselessTypeAssertion": "error",
+                "noUselessAwait": "error",
+                "noUselessSpread": "error",
+                "noUselessFallbackInSpread": "error",
+                "noUnsafePlusOperands": "error",
+                "noImpliedEval": "error",
+                "noMissingThrow": "error",
+                "noSharedBranchCode": "error",
+                "noUselessAssignment": "error",
+                "noUselessLengthCheck": "error",
+                "noUselessRecursion": "error",
+                "noUselessSplice": "error",
+                "noUselessTypeConversion": "error",
+                "noUselessDateGetTime": "error",
+                "noUselessQualifier": "error",
+                "noUnmodifiedLoopCondition": "error",
+                "noUnreadableIife": "error",
+                "noDynamicDelete": "error",
+                "noPromiseExecutorReturn": "error",
+                "noReturnInFinally": "error",
+                "noSelfImport": "error",
+                "noThisOutsideOfClass": "error",
+                "noSubtractionComparison": "error",
+                "noSinglePromiseInPromiseMethods": "error",
+                "noAwaitInPromiseMethods": "error",
+                "noAsyncPromiseFinally": "error",
+                "noArraySortForMinMax": "error",
+                "noBooleanSortComparator": "error",
+                "noNegatedArrayPredicate": "error",
+                "noNegationInEqualityCheck": "error",
+                "noZeroFractions": "error",
+                "noXorAsExponentiation": "error",
+                "noInvalidFetchOptions": "error",
+                "noErasingOperation": "error",
+                "noDoubleComparison": "error",
+                "noChainedComparison": "error",
+                "noAccidentalBitwiseOperators": "error",
+                "noMagicArrayFlatDepth": "error",
+                "noMeaninglessVoidOperator": "error",
+                "noMismatchedMapKey": "error",
+                "noUnsafeReturn": "error",
+                "useAwaitThenable": "error",
+                "useExhaustiveSwitchCases": "error",
+                "useIncludes": "error",
+                "useStringStartsEndsWith": "error",
+                "useSimplifiedBooleanReturn": "error",
+                "usePromiseRejectErrors": "error",
+                "useRegexpExec": "error",
+                "useSetSize": "error",
+                "useObjectFromEntries": "error",
+                "useModernMathApis": "error",
+                "useMathTrunc": "error",
+                "useMathAbs": "error",
+                "useDisposables": "error",
+                "useCapitalizedConstructors": "error",
+                "noReturnArrayPush": "error"
+            },
+            "correctness": {
+                "noNodejsModules": "off",
+                "noProcessGlobal": "off",
+                "noReactNativeRawText": "off",
+                "noSolidDestructuredProps": "off",
+                "useQwikValidLexicalScope": "off",
+                "useUniqueElementIds": "off",
+                "useJsxKeyInIterable": "off",
+                "useImageSize": "off",
+                "noUndeclaredVariables": "off",
+                "noUnresolvedImports": "off"
+            },
+            "performance": {
+                "noImgElement": "off",
+                "noSyncScripts": "off",
+                "useSolidForComponent": "off",
+                "noAwaitInLoops": "off",
+                "noNamespaceImport": "off",
+                "useTopLevelRegex": "off"
+            },
+            "security": {
+                "noSecrets": "off"
             }
         }
-    }
+    },
+    "overrides": [
+        {
+            "includes": ["src/shared/config.ts", "tests/**", "**/*.test.ts"],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "noProcessEnv": "off"
+                    }
+                }
+            }
+        },
+        {
+            "includes": ["src/main.ts", "src/shared/config.ts", "src/shared/db/database.ts", "src/shared/logger.ts"],
+            "linter": {
+                "rules": {
+                    "suspicious": {
+                        "noConsole": "off"
+                    }
+                }
+            }
+        },
+        {
+            "includes": ["**/*.d.ts"],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "noDefaultExport": "off"
+                    }
+                }
+            }
+        },
+        {
+            "includes": ["src/main.test.ts", "src/shared/storage.test.ts"],
+            "linter": {
+                "rules": {
+                    "suspicious": {
+                        "noMisplacedAssertion": "off"
+                    }
+                }
+            }
+        }
+    ]
 }

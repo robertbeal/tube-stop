@@ -542,7 +542,7 @@ describe("topics", () => {
         const [a, b] = [createTopic("A", "", "primary"), createTopic("B", "", "primary")];
         const cookie = await logIn(environment);
         insertChannel("UC1", "Piano Guy");
-        const channel = getChannels()[0];
+        const [channel] = getChannels();
         const form = new URLSearchParams([
             ["topic", String(a.id)],
             ["topic", String(b.id)],

@@ -5,13 +5,13 @@ import { toVideo, type VideoRow, videoColumns, watchableFor } from "./videos.ts"
 
 /** Marks a video to be kept, and queues a download if no file is ready. */
 export function pinVideo(youtubeId: VideoId): void {
-    const changes = database.run(
+    const { changes } = database.run(
         `UPDATE videos SET pinned = 1,
        download_status = CASE WHEN download_status = 'ready' THEN 'ready' WHEN download_status = 'downloading' THEN 'downloading' ELSE 'queued' END,
        download_error = ''
      WHERE youtube_id = ?`,
         [youtubeId],
-    ).changes;
+    );
     if (changes === 0) {
         throw new NotFoundError();
     }

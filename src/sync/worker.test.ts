@@ -120,7 +120,7 @@ const cacheStatus = (id: VideoId) => getVideo(id)?.cacheStatus;
 
 describe("janitor", () => {
     test("keeps recent files under the budget", async () => {
-        useCacheLimits(7 * day, 1 << 20);
+        useCacheLimits(7 * day, 2 ** 20);
         const { id, path } = await addCached(100, hour);
 
         await janitor();
@@ -130,7 +130,7 @@ describe("janitor", () => {
     });
 
     test("evicts files not played within the TTL", async () => {
-        useCacheLimits(7 * day, 1 << 20);
+        useCacheLimits(7 * day, 2 ** 20);
         const stale = await addCached(100, 8 * day);
         const fresh = await addCached(100, 6 * day);
 
@@ -159,7 +159,7 @@ describe("janitor", () => {
     });
 
     test("drops the cached copy once the video is pinned and downloaded", async () => {
-        useCacheLimits(7 * day, 1 << 20);
+        useCacheLimits(7 * day, 2 ** 20);
         const { id, path } = await addCached(100, 60_000);
         pinVideo(id);
         claimDownload();
@@ -172,7 +172,7 @@ describe("janitor", () => {
     });
 
     test("keeps the cached copy while the pinned download is still pending", async () => {
-        useCacheLimits(7 * day, 1 << 20);
+        useCacheLimits(7 * day, 2 ** 20);
         const { id, path } = await addCached(100, 60_000);
         pinVideo(id);
 
@@ -183,7 +183,7 @@ describe("janitor", () => {
     });
 
     test("forgets entries whose file has vanished", async () => {
-        useCacheLimits(7 * day, 1 << 20);
+        useCacheLimits(7 * day, 2 ** 20);
         const { id, path } = await addCached(100, 60_000);
         await rm(path);
 
@@ -195,7 +195,7 @@ describe("janitor", () => {
 
 describe("processCache", () => {
     test("stores the file and marks the video ready", async () => {
-        useCacheLimits(hour, 1 << 30);
+        useCacheLimits(hour, 2 ** 30);
         const id = randomVideoId();
         const outputPath = join(config.cacheDir, `${id}.mp4`);
         addVideo(id);
@@ -212,7 +212,7 @@ describe("processCache", () => {
     });
 
     test("records a failure so it can be retried", async () => {
-        useCacheLimits(hour, 1 << 30);
+        useCacheLimits(hour, 2 ** 30);
         const id = randomVideoId();
         addVideo(id);
         requestCache(id);
@@ -226,12 +226,12 @@ describe("processCache", () => {
     });
 
     test("reports no work when nothing is queued", async () => {
-        useCacheLimits(hour, 1 << 30);
+        useCacheLimits(hour, 2 ** 30);
         expect(await processCache(neverAborted)).toBe(false);
     });
 
     test("discards the file if the video is removed during the download", async () => {
-        useCacheLimits(hour, 1 << 30);
+        useCacheLimits(hour, 2 ** 30);
         const id = randomVideoId();
         const outputPath = join(config.cacheDir, `${id}.mp4`);
         addVideo(id);
@@ -248,7 +248,7 @@ describe("processCache", () => {
     });
 
     test("does not record a failure when the download was cancelled", async () => {
-        useCacheLimits(hour, 1 << 30);
+        useCacheLimits(hour, 2 ** 30);
         const id = randomVideoId();
         addVideo(id);
         requestCache(id);
@@ -269,7 +269,7 @@ describe("processPin", () => {
     const pinnedPath = (id: VideoId) => join(config.mediaDir, "Chan", `video [${id}].mp4`);
 
     test("keeps the downloaded file in the media folder", async () => {
-        useCacheLimits(hour, 1 << 30);
+        useCacheLimits(hour, 2 ** 30);
         const id = randomVideoId();
         addVideo(id);
         pinVideo(id);
@@ -284,7 +284,7 @@ describe("processPin", () => {
     });
 
     test("unpinned during the download discards the file", async () => {
-        useCacheLimits(hour, 1 << 30);
+        useCacheLimits(hour, 2 ** 30);
         const id = randomVideoId();
         addVideo(id);
         pinVideo(id);
@@ -304,7 +304,7 @@ describe("processPin", () => {
     });
 
     test("re-pinned during the download keeps the file", async () => {
-        useCacheLimits(hour, 1 << 30);
+        useCacheLimits(hour, 2 ** 30);
         const id = randomVideoId();
         addVideo(id);
         pinVideo(id);
@@ -324,7 +324,7 @@ describe("processPin", () => {
     });
 
     test("records a failure without losing the pin", async () => {
-        useCacheLimits(hour, 1 << 30);
+        useCacheLimits(hour, 2 ** 30);
         const id = randomVideoId();
         addVideo(id);
         pinVideo(id);
@@ -339,14 +339,14 @@ describe("processPin", () => {
     });
 
     test("reports no work when nothing is queued", async () => {
-        useCacheLimits(hour, 1 << 30);
+        useCacheLimits(hour, 2 ** 30);
         expect(await processPin(neverAborted)).toBe(false);
     });
 });
 
 describe("with a stub yt-dlp", () => {
     test("a pinned download lands in the media folder through the real client", async () => {
-        useCacheLimits(hour, 1 << 30);
+        useCacheLimits(hour, 2 ** 30);
         const id = randomVideoId();
         const outputPath = join(config.mediaDir, "Chan", `video [${id}].mp4`);
         const stub = await writeStub(
@@ -366,7 +366,7 @@ describe("with a stub yt-dlp", () => {
 
 describe("what the workers ask for", () => {
     test("pins go to the library at the keep quality and caches get a fixed 720p", async () => {
-        useCacheLimits(hour, 1 << 30);
+        useCacheLimits(hour, 2 ** 30);
         const { calls } = failingDownloads();
         const [pinned, watched] = [randomVideoId(), randomVideoId()];
         addVideo(pinned);
@@ -387,18 +387,18 @@ describe("what the workers ask for", () => {
 
 describe("run", () => {
     test("stops promptly when the signal is aborted", async () => {
-        useCacheLimits(hour, 1 << 30);
+        useCacheLimits(hour, 2 ** 30);
         const controller = new AbortController();
 
         const running = runDownloads(controller.signal);
         await Bun.sleep(50);
         controller.abort();
 
-        await running;
+        await expect(running).resolves.toBeUndefined();
     });
 
     test("requeues downloads interrupted by a restart", async () => {
-        useCacheLimits(hour, 1 << 30);
+        useCacheLimits(hour, 2 ** 30);
         const id = randomVideoId();
         addVideo(id);
         pinVideo(id);
@@ -414,6 +414,6 @@ describe("run", () => {
         await fetched.promise;
         controller.abort();
 
-        await running;
+        await expect(running).resolves.toBeUndefined();
     });
 });

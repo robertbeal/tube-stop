@@ -94,7 +94,7 @@ describe("getChannelVideos", () => {
 
         const videos = await getChannelVideos(stub.binary, "UC123", 10, neverAborted);
 
-        expect(videos.map((video) => video.publishedAt)).toEqual([1794528000, 0]);
+        expect(videos.map((video) => video.publishedAt)).toEqual([1_794_528_000, 0]);
         expect((await stub.arguments()).join(" ")).toContain("youtubetab:approximate_date");
     });
 });

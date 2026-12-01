@@ -92,12 +92,10 @@ describe("listLink", () => {
 
 describe("loadPage", () => {
     const allVideos = Array.from({ length: 25 }, (_, index) => ({ youtubeId: `video${index}` }));
-    const fetchPage = (page: Page): VideoPage => {
-        return {
-            videos: allVideos.slice(page.offset, page.offset + page.limit) as unknown as VideoPage["videos"],
-            total: allVideos.length,
-        };
-    };
+    const fetchPage = (page: Page): VideoPage => ({
+        videos: allVideos.slice(page.offset, page.offset + page.limit) as unknown as VideoPage["videos"],
+        total: allVideos.length,
+    });
 
     test("fetches the requested page once when it exists", () => {
         const requests: Page[] = [];

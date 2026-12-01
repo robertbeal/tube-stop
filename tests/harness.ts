@@ -49,7 +49,7 @@ export async function buildEnvironment(options: EnvironmentOptions = {}): Promis
     spyOn(logger, "info").mockImplementation((message) => void logs.push(message));
     spyOn(logger, "error").mockImplementation((message) => void logs.push(message));
     const triggers = { sync: 0 };
-    const imageServer = { requests: [] as string[], failing: false };
+    const imageServer: { requests: string[]; failing: boolean } = { requests: [], failing: false };
     const resolved: string[] = [];
     spyOn(resolveModule, "resolveUrl").mockImplementation(async (_binary, url) => {
         resolved.push(url);

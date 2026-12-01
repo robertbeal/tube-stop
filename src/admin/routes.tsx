@@ -97,7 +97,7 @@ export function adminRoutes(services: Services): Hono<AuthEnv> {
         }
         const signal = AbortSignal.any([context.req.raw.signal, AbortSignal.timeout(resolveTimeoutMs)]);
         const resolved = await resolveUrl(config.ytdlpBin, url, signal).then(
-            (value) => ({ ok: true as const, value }),
+            (resolution) => ({ ok: true as const, value: resolution }),
             (error) => ({ ok: false as const, message: errorMessage(error) }),
         );
         if (!resolved.ok) {
@@ -179,11 +179,10 @@ export function adminRoutes(services: Services): Hono<AuthEnv> {
                     return moveTopic(id, action as "up" | "down");
             }
         });
-        return redirectWithMessage(
-            context,
-            changed.ok ? (action === "delete" ? "Topic deleted" : "Done") : changed.message,
-            changed.ok ? "success" : "error",
-        );
+        if (!changed.ok) {
+            return redirectWithMessage(context, changed.message, "error");
+        }
+        return redirectWithMessage(context, action === "delete" ? "Topic deleted" : "Done", "success");
     });
 
     routes.post("/channels/:id/topics", async (context) => {
@@ -288,7 +287,7 @@ async function videoAction(action: string, id: VideoId): Promise<ActionOutcome> 
                     ? []
                     : await removeThumbnail(id).then(
                           () => [],
-                          (error) => [error],
+                          (error: Error) => [error],
                       )),
             ];
             const message = blocked

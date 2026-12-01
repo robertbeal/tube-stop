@@ -1,7 +1,7 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import { join } from "node:path";
 import { allow, buildEnvironment, logIn, send } from "../../tests/harness.ts";
-import { testVideoId } from "../../tests/helpers.ts";
+import { alphabetically, testVideoId } from "../../tests/helpers.ts";
 import { config } from "../shared/config.ts";
 import { claimCache, claimDownload, failCache, finishDownload, pinVideo, requestCache } from "../shared/db/queue.ts";
 import { createTopic, setVideoTopics } from "../shared/db/topics.ts";
@@ -707,8 +707,8 @@ describe("videos a device has pinned", () => {
 
         const body = await check(environment, [first, second]);
 
-        expect(body.videos.find((entry) => entry.id === first)?.topics.sort()).toEqual(
-            [music.slug, nature.slug].sort(),
+        expect(body.videos.find((entry) => entry.id === first)?.topics.sort(alphabetically)).toEqual(
+            [music.slug, nature.slug].sort(alphabetically),
         );
         expect(body.videos.find((entry) => entry.id === second)?.topics).toEqual([]);
     });

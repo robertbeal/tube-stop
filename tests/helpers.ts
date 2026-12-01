@@ -32,7 +32,7 @@ export type Stub = {
     /** Path of the fake yt-dlp executable. */
     binary: string;
     /** Reads the arguments of the most recent call, one per element. */
-    arguments(): Promise<string[]>;
+    arguments: () => Promise<string[]>;
 };
 
 /**
@@ -68,3 +68,6 @@ export function randomVideoId(): VideoId {
             .slice(0, 11),
     );
 }
+
+/** Orders strings alphabetically, for comparing lists whose order does not matter. */
+export const alphabetically = (first: string, second: string): number => first.localeCompare(second);

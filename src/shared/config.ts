@@ -36,7 +36,7 @@ function positiveNumber(raw: string): number | undefined {
 
 function port(raw: string): number | undefined {
     const number = positiveInteger(raw);
-    return number !== undefined && number <= 65535 ? number : undefined;
+    return number !== undefined && number <= 65_535 ? number : undefined;
 }
 
 function sessionDays(raw: string): number | undefined {

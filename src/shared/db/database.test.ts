@@ -7,9 +7,9 @@ import { openDatabase } from "./database.ts";
 import { raw } from "./test-helpers.ts";
 
 function userVersion(path: string): number {
-    const raw = new Database(path, { readonly: true });
-    const row = raw.query<{ user_version: number }, []>("PRAGMA user_version").get();
-    raw.close();
+    const connection = new Database(path, { readonly: true });
+    const row = connection.query<{ user_version: number }, []>("PRAGMA user_version").get();
+    connection.close();
     return row?.user_version ?? 0;
 }
 
@@ -38,9 +38,9 @@ describe("schema versioning", () => {
 
     test("a database from a newer build is refused", async () => {
         const path = join(await temporaryDirectory(), "future.db");
-        const raw = new Database(path, { create: true });
-        raw.run("PRAGMA user_version = 9999");
-        raw.close();
+        const connection = new Database(path, { create: true });
+        connection.run("PRAGMA user_version = 9999");
+        connection.close();
         expect(() => openDatabase(path)).toThrow("newer");
     });
 });

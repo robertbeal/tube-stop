@@ -23,7 +23,12 @@ function addOneAdminAndOneVideo(): void {
 
 function collectOutput(): { lines: string[]; output: (line: string) => void } {
     const lines: string[] = [];
-    return { lines, output: (line) => lines.push(line) };
+    return {
+        lines,
+        output: (line) => {
+            lines.push(line);
+        },
+    };
 }
 
 describe("resetAdmin", () => {
@@ -45,7 +50,7 @@ describe("resetAdmin", () => {
     test("keeps videos and channels", () => {
         addOneAdminAndOneVideo();
 
-        resetAdmin(() => {});
+        resetAdmin(() => undefined);
 
         expect(getVideo(videoId)?.title).toBe("Song");
         expect(getChannels().map((channel) => channel.name)).toEqual(["Music"]);
@@ -53,7 +58,7 @@ describe("resetAdmin", () => {
 
     test("says so when there is no account left to remove", () => {
         addOneAdminAndOneVideo();
-        resetAdmin(() => {});
+        resetAdmin(() => undefined);
         const { lines, output } = collectOutput();
 
         resetAdmin(output);

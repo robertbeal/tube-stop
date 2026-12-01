@@ -51,7 +51,7 @@ describe("syncChannels", () => {
         config.ytdlpBin = (await ytDlpPrinting(listing)).binary;
         await syncChannels(neverAborted);
 
-        const videos = getWatchableVideos("", everything).videos;
+        const { videos } = getWatchableVideos("", everything);
         expect(videos).toHaveLength(3);
         expect(videos[0]?.channelName).toBe("Piano Guy");
         expect(videos[0]?.duration).toBe(30);
@@ -256,7 +256,7 @@ describe("run", () => {
         await waitFor("run to sync the channel", () => titlesOf().length === 3);
         controller.abort();
 
-        await running;
+        await expect(running).resolves.toBeUndefined();
     });
 
     test("syncs again on every interval", async () => {
@@ -279,6 +279,6 @@ describe("run", () => {
         await waitFor("a third sync", async () => (await calls()) >= 3);
         controller.abort();
 
-        await running;
+        await expect(running).resolves.toBeUndefined();
     });
 });

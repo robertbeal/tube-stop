@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { alphabetically } from "../../../tests/helpers.ts";
 import { getChannels, insertChannel } from "./channels.ts";
 import { everything, idsOf, newVideo, raw } from "./test-helpers.ts";
 import {
@@ -118,8 +119,8 @@ describe("videos under a topic", () => {
         setChannelTopics(channelRowId("UC1"), [nature.id]);
         setVideoTopics(own.youtubeId, [nature.id, music.id]);
 
-        expect(idsOf(getWatchableVideosInTopic(nature.id, everything).videos).sort()).toEqual(
-            [fromChannel.youtubeId, own.youtubeId].sort(),
+        expect(idsOf(getWatchableVideosInTopic(nature.id, everything).videos).sort(alphabetically)).toEqual(
+            [fromChannel.youtubeId, own.youtubeId].sort(alphabetically),
         );
         expect(idsOf(getWatchableVideosInTopic(music.id, everything).videos)).toEqual([own.youtubeId]);
         expect(idsOf(getWatchableVideosWithoutTopic(everything).videos)).toEqual([untagged.youtubeId]);
