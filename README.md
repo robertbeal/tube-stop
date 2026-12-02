@@ -239,6 +239,8 @@ is one, it compiles the four Linux binaries, builds the image, starts it (`scrip
 binaries attached. A failure at any point stops there, before anything is tagged. Run the workflow by hand from the
 Actions tab to retry.
 
+`.github/workflows/pull-request.yml` runs the same `bun run check` on every pull request, checks that each commit message in it follows commitlint's rules, then compiles the binaries, builds the image and starts it with the same `scripts/test-image.sh`. It publishes nothing. Make its `check` and `image` jobs required in the branch protection settings so a pull request cannot merge without them.
+
 The `yt-dlp` version is pinned at the top of the `Dockerfile`. Every night `.github/workflows/update-ytdlp.yml`
 checks for a newer one and, if there is, commits `fix(deps): update yt-dlp to …` to `main`, which releases a new
 version like any other fix.
