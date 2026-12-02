@@ -189,6 +189,9 @@
 }
 
 .player-seek-track {
+    --progress: 0%;
+    --loop-start: 0%;
+    --loop-end: 0%;
     position: relative;
     flex: 1;
     display: flex;
@@ -205,11 +208,11 @@
     background:
         linear-gradient(
             to right,
-            transparent var(--loop-start, 0%),
-            rgb(255 193 7 / 0.85) var(--loop-start, 0%) var(--loop-end, 0%),
-            transparent var(--loop-end, 0%)
+            transparent var(--loop-start),
+            rgb(255 193 7 / 0.85) var(--loop-start) var(--loop-end),
+            transparent var(--loop-end)
         ),
-        linear-gradient(to right, #fff var(--progress, 0%), rgb(255 255 255 / 0.35) var(--progress, 0%));
+        linear-gradient(to right, #fff var(--progress), rgb(255 255 255 / 0.35) var(--progress));
 }
 
 .player-seek::-webkit-slider-runnable-track {

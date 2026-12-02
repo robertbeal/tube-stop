@@ -1,3 +1,6 @@
+:root {
+    --connection-bar-height: 0;
+}
 .video-card {
     transition: transform 0.1s ease-in-out;
     touch-action: manipulation;
@@ -15,7 +18,7 @@
 }
 .channel-bar {
     position: sticky;
-    top: var(--connection-bar-height, 0);
+    top: var(--connection-bar-height);
     z-index: 5;
     padding-top: 0.5rem;
     background: var(--bs-body-bg);

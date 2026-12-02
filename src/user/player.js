@@ -1,4 +1,4 @@
-(() => {
+{
     const byId = (elementId) => document.getElementById(elementId);
     const v = byId("v");
     const player = byId("player");
@@ -480,4 +480,4 @@
             }
         });
     }
-})();
+}

@@ -2,6 +2,9 @@
     "name": "tube-stop",
     "private": true,
     "type": "module",
+    "engines": {
+        "bun": ">=1.4.5"
+    },
     "scripts": {
         "start": "bun src/main.ts",
         "test": "bun test",

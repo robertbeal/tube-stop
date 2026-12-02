@@ -1,4 +1,4 @@
-(() => {
+{
     const status = document.createElement("div");
     status.className = "visually-hidden";
     status.setAttribute("role", "status");
@@ -33,4 +33,4 @@
         busy.clear();
         status.textContent = "";
     });
-})();
+}
