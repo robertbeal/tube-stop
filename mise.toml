@@ -1,0 +1,5 @@
+[tools]
+bun = "1.4.5"
+actionlint = "1.7.12"
+shellcheck = "0.11.0"
+"github:conventionalcommit/commitlint" = "0.13.0"

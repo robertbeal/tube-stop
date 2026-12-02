@@ -13,6 +13,7 @@
         "knip": "knip",
         "rev-dep": "rev-dep config run",
         "format": "biome check --write .",
+        "prepare": "lefthook install || true",
         "check": "bun run typecheck && bun run lint && bun run knip && bun run rev-dep && bun test"
     },
     "dependencies": {
@@ -22,6 +23,7 @@
         "@biomejs/biome": "^2.6.7",
         "@types/bun": "^1.4.4",
         "knip": "^6.49.0",
+        "lefthook": "^2.2.4",
         "rev-dep": "^3.4.0",
         "typescript": "^7.0.2"
     }

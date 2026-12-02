@@ -194,6 +194,8 @@ problem. `ADMIN_PASSWORD` is ignored: accounts are created in the browser.
 This is a **Bun stack**: Bun runs the app, the tests and every script, and `bun.lock` is the only lockfile. Use
 `bun`, not `npm`, `pnpm` or `yarn`, which would add a lockfile and a different `node_modules`.
 
+The tools that are not npm packages (Bun itself, actionlint, shellcheck and commitlint) are pinned in `mise.toml`. Install [mise](https://mise.jdx.dev) once, then run `mise install` in the repo. CI uses the same file, so the versions match.
+
 Run `bun run check` to run everything: typecheck, Biome lint, knip, rev-dep and all the tests. It is what CI runs, so it
 should pass before you commit.
 
@@ -202,6 +204,8 @@ should pass before you commit.
     bun run knip       # unused files, exports and dependencies
     bun run rev-dep    # circular imports, orphan files, unused exports and dependencies, duplicated code
     bun run format     # biome format and fix
+
+`bun install` installs the git hooks with [lefthook](https://lefthook.dev) (`lefthook.yml`). On commit it runs Biome on the staged files (format, safe fixes and lint, with warnings as errors) and re-stages what it fixed, and rejects messages that are not [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix(scope):`, `chore:`…) with [commitlint](https://github.com/conventionalcommit/commitlint) (`.commitlint.yaml`), because the commit type decides the release version. It also runs actionlint when a workflow file is staged. On push it runs `bun run check`, so problems show up before CI.
 
 Source is in `src/` (`main.ts` and `serve.ts` for startup, `admin/` for accounts, login and the admin page, `user/` for the child's pages and player, `sync/` for channel syncing and the download worker, `web/` for the Hono app and what the pages share, `shared/` for config, the database, yt-dlp and the rest); tests sit next to the code they test (`*.test.ts`), with the shared test setup in `tests/`.
 
