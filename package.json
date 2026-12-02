@@ -10,11 +10,14 @@
         "test": "bun test",
         "typecheck": "tsc --noEmit",
         "lint": "biome check --error-on-warnings .",
+        "actionlint": "mise exec -- actionlint",
+        "hadolint": "mise exec -- hadolint Dockerfile",
+        "shellcheck": "mise exec -- shellcheck scripts/*.sh .githooks/*",
         "knip": "knip",
         "rev-dep": "rev-dep config run",
         "format": "biome check --write .",
         "prepare": "git config core.hooksPath .githooks || true",
-        "check": "bun run typecheck && bun run lint && bun run knip && bun run rev-dep && bun test"
+        "check": "bun run actionlint && bun run hadolint && bun run shellcheck && bun run typecheck && bun run lint && bun run knip && bun run rev-dep && bun test"
     },
     "dependencies": {
         "hono": "^4.13.18"

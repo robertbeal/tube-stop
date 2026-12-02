@@ -11,9 +11,13 @@ if [ -n "$formattable" ]; then
 fi
 
 if printf '%s\n' "$staged" | grep -Eq '^\.github/workflows/.*\.ya?ml$'; then
-    mise exec -- actionlint
+    bun run actionlint
 fi
 
 if printf '%s\n' "$staged" | grep -Fxq 'Dockerfile'; then
-    mise exec -- hadolint Dockerfile
+    bun run hadolint
+fi
+
+if printf '%s\n' "$staged" | grep -Eq '^(scripts/.*\.sh|\.githooks/.*)$'; then
+    bun run shellcheck
 fi
