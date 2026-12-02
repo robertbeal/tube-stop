@@ -1,0 +1,2 @@
+#!/bin/sh
+exec mise exec -- commitlint lint --message "$1"

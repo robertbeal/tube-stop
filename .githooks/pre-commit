@@ -1,0 +1,19 @@
+#!/bin/sh
+set -e
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$staged" ] && exit 0
+
+formattable=$(printf '%s\n' "$staged" | grep -E '\.(ts|tsx|js|json|css)$' || true)
+if [ -n "$formattable" ]; then
+    printf '%s\n' "$formattable" | xargs -d '\n' bunx biome check --write --error-on-warnings --no-errors-on-unmatched --files-ignore-unknown=true
+    printf '%s\n' "$formattable" | xargs -d '\n' git add
+fi
+
+if printf '%s\n' "$staged" | grep -Eq '^\.github/workflows/.*\.ya?ml$'; then
+    mise exec -- actionlint
+fi
+
+if printf '%s\n' "$staged" | grep -Fxq 'Dockerfile'; then
+    mise exec -- hadolint Dockerfile
+fi

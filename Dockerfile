@@ -5,6 +5,7 @@ ARG YTDLP_VERSION=2026.11.23
 FROM docker.io/alpine:3.23 AS ytdlp
 ARG TARGETARCH
 ARG YTDLP_VERSION
+SHELL ["/bin/ash", "-o", "pipefail", "-c"]
 RUN case "$TARGETARCH" in amd64) asset=yt-dlp_musllinux ;; arm64) asset=yt-dlp_musllinux_aarch64 ;; esac \
     && release="https://github.com/yt-dlp/yt-dlp/releases/download/${YTDLP_VERSION}" \
     && wget -q "${release}/${asset}" \
@@ -34,5 +35,5 @@ ENV DATA_DIR=/app/data \
 VOLUME ["/app"]
 EXPOSE 8080
 
-USER tubestop
+USER 1000
 CMD ["tube-stop"]
