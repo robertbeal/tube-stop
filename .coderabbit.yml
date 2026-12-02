@@ -43,11 +43,11 @@ reviews:
         instructions: |
           Warn when package.json gains an entry under "dependencies" or "devDependencies", or a second lockfile appears (package-lock.json, pnpm-lock.yaml, yarn.lock). The only lockfile is bun.lock.
           Pass when the PR description says why the dependency is needed. Name each added package.
-      - name: "Conventional commit PR title"
+      - name: "Commit types fit the change"
         mode: "warning"
         instructions: |
-          The PR title must follow conventional commits: "feat:", "fix:", "chore:", "docs:", "refactor:", "test:" or "ci:", optionally with a scope, then a short description.
-          semantic-release works out the next version from these, so a "feat" or "fix" releases a version and the others do not. Warn when the title does not match, or when the type does not fit the change (for example a "chore" that changes how the app behaves).
+          Pull requests are rebase-merged, so every commit in one lands on main with its message unchanged. The format of the messages is checked in CI. Check that the type fits the change.
+          semantic-release works out the next version from the types, so a "feat" or "fix" releases a version and "chore", "docs", "refactor", "test" and "ci" do not. Warn when a commit has a type that does not fit its change (for example a "chore" that changes how the app behaves, or a "feat" that only refactors), and when a commit message says little more than "wip" or "fix typo". Name the commit.
   path_instructions:
     - path: "**/*"
       instructions: |
