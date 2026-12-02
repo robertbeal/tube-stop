@@ -6,7 +6,7 @@
         {
             "path": ".",
             "prodEntryPoints": ["src/main.ts"],
-            "devEntryPoints": ["src/**/*.test.ts", "tests/*.ts", "src/**/*.d.ts"],
+            "devEntryPoints": ["src/**/*.test.ts", "tests/*.ts", "src/**/*.d.ts", "types/*.d.ts"],
             "circularImportsDetection": {
                 "enabled": true
             },

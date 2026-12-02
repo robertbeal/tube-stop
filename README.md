@@ -206,6 +206,7 @@ should pass before you commit.
     bun run hadolint   # the Dockerfile
     bun run shellcheck # the shell scripts and git hooks
     bun run rev-dep    # circular imports, orphan files, unused exports and dependencies, duplicated code
+    bun run typecheck  # the app, the browser scripts (tsconfig.browser.json) and the service worker (tsconfig.worker.json)
     bun run format     # biome format and fix
 
 `bun install` points git at the hooks in `.githooks/`. On commit it runs Biome on the staged files (format, safe fixes and lint, with warnings as errors) and re-stages what it fixed, and rejects messages that are not [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix(scope):`, `chore:`…) with [commitlint](https://github.com/conventionalcommit/commitlint) (`.commitlint.yaml`), because the commit type decides the release version. It also runs actionlint when a workflow file is staged, hadolint when the Dockerfile is and shellcheck when a shell script or hook is. On push it runs `bun run check`, so problems show up before CI.

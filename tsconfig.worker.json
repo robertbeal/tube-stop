@@ -1,0 +1,21 @@
+{
+    "compilerOptions": {
+        "lib": ["ESNext", "WebWorker"],
+        "target": "ESNext",
+        "module": "Preserve",
+        "moduleResolution": "bundler",
+        "types": [],
+        "allowJs": true,
+        "checkJs": true,
+        "noEmit": true,
+        "strict": false,
+        "skipLibCheck": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "noImplicitReturns": true,
+        "noFallthroughCasesInSwitch": true,
+        "allowUnreachableCode": false,
+        "allowUnusedLabels": false
+    },
+    "include": ["types/worker.d.ts", "src/web/static/sw.js"]
+}

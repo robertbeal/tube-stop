@@ -7,7 +7,9 @@
     const busy = new Map();
 
     document.addEventListener("submit", (event) => {
-        const button = event.submitter ?? event.target.querySelector('button[type="submit"]');
+        const button =
+            event.submitter ??
+            (event.target instanceof Element ? event.target.querySelector('button[type="submit"]') : null);
         if (event.defaultPrevented || !button || busy.has(button)) {
             return;
         }

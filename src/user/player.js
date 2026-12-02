@@ -43,12 +43,12 @@
 
     const spoken = (t) => {
         const s = Math.max(0, Math.floor(t));
-        const units = [
-            [Math.floor(s / 3600), "hour"],
-            [Math.floor((s % 3600) / 60), "minute"],
-            [s % 60, "second"],
+        const unit = (n, name) => (n > 0 ? [`${n} ${name}${n === 1 ? "" : "s"}`] : []);
+        const parts = [
+            ...unit(Math.floor(s / 3600), "hour"),
+            ...unit(Math.floor((s % 3600) / 60), "minute"),
+            ...unit(s % 60, "second"),
         ];
-        const parts = units.filter(([n]) => n > 0).map(([n, name]) => `${n} ${name}${n === 1 ? "" : "s"}`);
         return parts.length > 0 ? parts.join(" ") : "0 seconds";
     };
 

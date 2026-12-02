@@ -29,7 +29,7 @@ reviews:
           - Adds an entry under "overrides" in biome.json that turns rules off or exempts files, or narrows "files.includes".
           - Adds a "biome-ignore", "@ts-expect-error", "@ts-ignore" or "eslint-disable" comment.
           - Weakens, skips or deletes a test in tests/comments.test.ts or tests/conventions.test.ts (test.skip, test.todo, a removed assertion), or removes files from what they scan.
-          - Loosens tsconfig.json (for example strict, noUnused* or skipLibCheck) or knip.json.
+          - Loosens tsconfig.json, tsconfig.browser.json or tsconfig.worker.json (for example strict, noUnused* or skipLibCheck), types/*.d.ts, or knip.json.
           - Changes the "check", "typecheck", "lint", "knip" or "test" scripts in package.json so they run fewer checks.
           - Skips, deletes or weakens an existing test just to make a change pass.
           Pass when none of these apply. Do not fail for adding stricter rules, tests or checks.
@@ -114,7 +114,7 @@ reviews:
         - Output is parsed defensively, as every field may be missing
     - path: "src/web/static/**"
       instructions: |
-        Browser scripts and the service worker, which cannot be unit tested:
+        Browser scripts and the service worker. They are type-checked (tsconfig.browser.json and tsconfig.worker.json) but cannot be unit tested:
         - Pages must keep working without a connection, and a changed file must change the service worker fingerprint so browsers install the new worker
         - Reports of plays and watches made offline are sent once, never twice
   tools:

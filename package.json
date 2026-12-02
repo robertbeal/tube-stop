@@ -8,7 +8,7 @@
     "scripts": {
         "start": "bun src/main.ts",
         "test": "bun test",
-        "typecheck": "tsc --noEmit",
+        "typecheck": "tsc --noEmit && tsc -p tsconfig.browser.json && tsc -p tsconfig.worker.json",
         "lint": "biome check --error-on-warnings .",
         "actionlint": "mise exec -- actionlint",
         "hadolint": "mise exec -- hadolint Dockerfile",
