@@ -59,8 +59,7 @@ export function createApp(options: AppOptions = {}): Hono {
         return context.text("something went wrong", 500);
     });
 
-    for (const [route, path] of Object.entries(staticFiles)) {
-        const file = Bun.file(path);
+    for (const [route, file] of Object.entries(staticFiles)) {
         app.get(route, () => new Response(file, { headers: { "Content-Type": file.type } }));
     }
 

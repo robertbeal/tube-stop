@@ -8,22 +8,24 @@ import icon512 from "./static/icons/icon-512.png" with { type: "file" };
 import iconMaskable512 from "./static/icons/icon-maskable-512.png" with { type: "file" };
 import offlineScript from "./static/offline.js" with { type: "file" };
 import siteStyles from "./static/style.css" with { type: "file" };
-import themeScript from "./static/theme.js" with { type: "file" };
+import { javascriptFrom } from "./transpile.ts" with { type: "macro" };
 
-export const staticFiles = {
-    "/static/bootstrap-LICENSE.txt": bootstrapLicense,
-    "/static/bootstrap.min.css": bootstrapStyles,
-    "/static/forms.js": formsScript,
-    "/static/icons/icon-192.png": icon192,
-    "/static/icons/icon-512.png": icon512,
-    "/static/icons/icon-maskable-512.png": iconMaskable512,
-    "/static/offline.js": offlineScript,
-    "/static/style.css": siteStyles,
-    "/static/theme.js": themeScript,
+const script = (source: string) => new Blob([source], { type: "text/javascript;charset=utf-8" });
+
+export const staticFiles: Record<string, Blob> = {
+    "/static/bootstrap-LICENSE.txt": Bun.file(bootstrapLicense),
+    "/static/bootstrap.min.css": Bun.file(bootstrapStyles),
+    "/static/forms.js": Bun.file(formsScript),
+    "/static/icons/icon-192.png": Bun.file(icon192),
+    "/static/icons/icon-512.png": Bun.file(icon512),
+    "/static/icons/icon-maskable-512.png": Bun.file(iconMaskable512),
+    "/static/offline.js": Bun.file(offlineScript),
+    "/static/style.css": Bun.file(siteStyles),
+    "/static/theme.js": script(javascriptFrom("./static/theme.ts")),
 };
 
-export const precachedFiles: Record<string, string> = {
+export const precachedFiles: Record<string, Blob> = {
     ...Object.fromEntries(Object.entries(staticFiles).filter(([route]) => !route.endsWith(".txt"))),
-    "/player.css": playerStyles,
-    "/player.js": playerScript,
+    "/player.css": Bun.file(playerStyles),
+    "/player.js": Bun.file(playerScript),
 };

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { allow, buildEnvironment, type Environment, logIn, send } from "../../tests/harness.ts";
 import { claimDownload, finishDownload, pinVideo } from "../shared/db/queue.ts";
 import { allowPianoVideo, makeCacheReady, videoId } from "../user/test-helpers.ts";
+import { precachedFiles } from "./assets.ts";
 
 type RenderedPage = {
     name: string;
@@ -92,6 +93,15 @@ describe("static assets", () => {
         expect(response.headers.get("content-type")).toStartWith(contentType);
         expect(body.length).toBeGreaterThanOrEqual(minimumBytes);
         expect(body).toContain(mustContain);
+    });
+
+    test("every script is served as plain JavaScript, with no TypeScript left in it", async () => {
+        const environment = await buildEnvironment();
+        const parser = new Bun.Transpiler({ loader: "js" });
+        for (const path of Object.keys(precachedFiles).filter((route) => route.endsWith(".js"))) {
+            const body = await (await send(environment, path)).text();
+            expect(() => parser.transformSync(body), path).not.toThrow();
+        }
     });
 
     test("a file that is not in the static folder is not found", async () => {

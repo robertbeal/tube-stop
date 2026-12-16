@@ -22,6 +22,6 @@
         "src/user/player.js",
         "src/web/static/forms.js",
         "src/web/static/offline.js",
-        "src/web/static/theme.js"
+        "src/web/static/theme.ts"
     ]
 }

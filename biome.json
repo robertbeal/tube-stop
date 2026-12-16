@@ -232,7 +232,7 @@
             }
         },
         {
-            "includes": ["src/web/static/**/*.js", "src/user/player.js"],
+            "includes": ["src/web/static/**/*.{js,ts}", "src/user/player.js"],
             "linter": {
                 "rules": {
                     "style": {

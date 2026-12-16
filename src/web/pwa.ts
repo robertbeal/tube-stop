@@ -17,18 +17,19 @@ const manifest = {
     ],
 };
 
-async function buildId(files: string[]): Promise<string> {
+async function buildId(files: Blob[]): Promise<string> {
     const hasher = new Bun.CryptoHasher("sha256");
-    for (const contents of await Promise.all(files.map((path) => Bun.file(path).bytes()))) {
+    for (const contents of await Promise.all(files.map((file) => file.bytes()))) {
         hasher.update(contents);
     }
     return hasher.digest("hex").slice(0, 16);
 }
 
 async function serviceWorkerScript(): Promise<string> {
-    const files = [serviceWorkerSource, ...Object.values(precachedFiles)];
+    const worker = Bun.file(serviceWorkerSource);
+    const files = [worker, ...Object.values(precachedFiles)];
     const assets = Object.keys(precachedFiles);
-    const source = await Bun.file(serviceWorkerSource).text();
+    const source = await worker.text();
     return `const BUILD = ${JSON.stringify(await buildId(files))};\nconst ASSETS = ${JSON.stringify(assets)};\n${source}`;
 }
 
