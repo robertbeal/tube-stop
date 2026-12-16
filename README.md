@@ -3,9 +3,6 @@
 A curated, ad-free, comment-free YouTube viewer for kids. A parent allows whole channels
 or single videos; the child can only browse and watch what is allowed. There is no search.
 
-This is the Bun + Hono + `bun:sqlite` version. It starts with a fresh database and is **not
-compatible with the data of the earlier Go version**.
-
 ## How it works
 
 **Curation.** Each video has a rule:
