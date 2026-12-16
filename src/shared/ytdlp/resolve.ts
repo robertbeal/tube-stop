@@ -1,4 +1,4 @@
-import { type Info, toChannel, toVideo } from "./info.ts";
+import { parseInfo, toChannel, toVideo } from "./info.ts";
 import { ytdlp } from "./run.ts";
 import type { Resolved, Video } from "./types.ts";
 
@@ -9,7 +9,7 @@ export async function resolveUrl(binary: string, url: string, signal: AbortSigna
         signal,
     );
 
-    const info: Info = JSON.parse(output);
+    const info = parseInfo(output);
     const { _type: kind } = info;
 
     if (kind === "playlist") {
@@ -44,7 +44,7 @@ export async function getChannelVideos(
         ],
         signal,
     );
-    const response: Info = JSON.parse(output);
+    const response = parseInfo(output);
     return (response.entries ?? [])
         .map(toVideo)
         .filter((video) => video !== undefined)

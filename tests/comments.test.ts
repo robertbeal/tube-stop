@@ -16,6 +16,14 @@ describe("findComments", () => {
         ]);
     });
 
+    test("finds lint and type suppression directives, so none can be added", () => {
+        expect(
+            textsOf(
+                "// biome-ignore lint/style/noVar: reason\nvar a = 1;\n// @ts-expect-error reason\n// @ts-ignore\n",
+            ),
+        ).toEqual(["// biome-ignore lint/style/noVar: reason", "// @ts-expect-error reason", "// @ts-ignore"]);
+    });
+
     test("finds a comment inside a function body and inside a JSX expression", () => {
         expect(textsOf("function f() {\n    // inside\n}\nconst x = <p>{/* note */}</p>;")).toEqual([
             "// inside",

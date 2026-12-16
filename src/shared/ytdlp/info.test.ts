@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { testVideoId } from "../../../tests/helpers.ts";
-import { type Info, parseVideoId, toChannel, toVideo } from "./info.ts";
+import { type Info, parseInfo, parseVideoId, toChannel, toVideo } from "./info.ts";
 
 const videoId = testVideoId("abcdefghijk");
 
@@ -154,5 +154,57 @@ describe("parseVideoId", () => {
         ["a non-ASCII letter", "abcdefghijé"],
     ])("rejects %s", (_description, value) => {
         expect(parseVideoId(value)).toBeUndefined();
+    });
+});
+
+describe("parseInfo", () => {
+    test("reads the fields yt-dlp prints", () => {
+        expect(
+            parseInfo(
+                '{"_type":"video","id":"abcdefghijk","title":"T","channel":"C","uploader":"U","channel_id":"UC1","duration":12.5,"timestamp":99,"upload_date":"20260102"}',
+            ),
+        ).toEqual({
+            _type: "video",
+            id: "abcdefghijk",
+            title: "T",
+            channel: "C",
+            uploader: "U",
+            channel_id: "UC1",
+            duration: 12.5,
+            timestamp: 99,
+            upload_date: "20260102",
+            entries: undefined,
+        });
+    });
+
+    test("treats null and wrongly typed fields as missing", () => {
+        const info = parseInfo('{"id":"abcdefghijk","title":5,"channel":null,"duration":"long","timestamp":null}');
+        expect(info.id).toBe("abcdefghijk");
+        expect(info.title).toBeUndefined();
+        expect(info.channel).toBeUndefined();
+        expect(info.duration).toBeUndefined();
+        expect(info.timestamp).toBeUndefined();
+    });
+
+    test("keeps object entries and drops anything else", () => {
+        const info = parseInfo('{"entries":[{"id":"aaaaaaaaaaa"},null,"text",7,[1],{"id":"bbbbbbbbbbb"}]}');
+        expect(info.entries?.map((entry) => entry.id)).toEqual(["aaaaaaaaaaa", "bbbbbbbbbbb"]);
+    });
+
+    test("an entries value that is not a list is ignored", () => {
+        expect(parseInfo('{"entries":"nope"}').entries).toBeUndefined();
+    });
+
+    test.each([
+        ["null", "null"],
+        ["a list", "[]"],
+        ["a string", '"text"'],
+        ["a number", "5"],
+    ])("rejects JSON that is %s", (_description, output) => {
+        expect(() => parseInfo(output)).toThrow("JSON object");
+    });
+
+    test("rejects text that is not JSON", () => {
+        expect(() => parseInfo("not json")).toThrow();
     });
 });

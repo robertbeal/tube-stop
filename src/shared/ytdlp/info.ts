@@ -1,17 +1,49 @@
 import type { Channel, Video, VideoId } from "./types.ts";
 
 export type Info = {
-    _type?: string;
-    id?: string;
-    title?: string;
-    channel?: string;
-    uploader?: string;
-    channel_id?: string;
-    duration?: number;
-    timestamp?: number;
-    upload_date?: string;
-    entries?: Info[];
+    _type?: string | undefined;
+    id?: string | undefined;
+    title?: string | undefined;
+    channel?: string | undefined;
+    uploader?: string | undefined;
+    channel_id?: string | undefined;
+    duration?: number | undefined;
+    timestamp?: number | undefined;
+    upload_date?: string | undefined;
+    entries?: Info[] | undefined;
 };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null && !Array.isArray(value);
+
+const textOf = (value: unknown): string | undefined => (typeof value === "string" ? value : undefined);
+
+const numberOf = (value: unknown): number | undefined =>
+    typeof value === "number" && Number.isFinite(value) ? value : undefined;
+
+function toInfo(record: Record<string, unknown>): Info {
+    const { _type: kind, id, title, channel, uploader, channel_id, duration, timestamp, upload_date, entries } = record;
+    return {
+        _type: textOf(kind),
+        id: textOf(id),
+        title: textOf(title),
+        channel: textOf(channel),
+        uploader: textOf(uploader),
+        channel_id: textOf(channel_id),
+        duration: numberOf(duration),
+        timestamp: numberOf(timestamp),
+        upload_date: textOf(upload_date),
+        entries: Array.isArray(entries) ? entries.filter(isRecord).map(toInfo) : undefined,
+    };
+}
+
+export function parseInfo(output: string): Info {
+    const parsed: unknown = JSON.parse(output);
+    if (!isRecord(parsed)) {
+        throw new Error("yt-dlp did not print a JSON object");
+    }
+    return toInfo(parsed);
+}
 
 const videoIdPattern = /^[A-Za-z0-9_-]{11}$/u;
 const compactDate = /^(\d{4})(\d{2})(\d{2})$/u;
