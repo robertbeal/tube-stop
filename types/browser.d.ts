@@ -1,19 +1,16 @@
 interface Document {
-    getElementById(id: string): any;
-    querySelector(selectors: string): any;
-    querySelectorAll(selectors: string): any;
-    webkitFullscreenElement?: any;
-    webkitExitFullscreen?: any;
+    webkitFullscreenElement?: Element | null;
+    webkitExitFullscreen?: () => void;
 }
 
 interface Element {
-    querySelector(selectors: string): any;
-    querySelectorAll(selectors: string): any;
-    closest(selectors: string): any;
-    webkitRequestFullscreen?: any;
-    webkitEnterFullscreen?: any;
+    webkitRequestFullscreen?: () => void;
+}
+
+interface HTMLVideoElement {
+    webkitEnterFullscreen?: () => void;
 }
 
 interface Navigator {
-    getAutoplayPolicy?: any;
+    getAutoplayPolicy?: (element: HTMLMediaElement) => string;
 }

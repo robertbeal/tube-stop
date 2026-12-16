@@ -5,10 +5,8 @@
         "module": "Preserve",
         "moduleResolution": "bundler",
         "types": [],
-        "allowJs": true,
-        "checkJs": true,
         "noEmit": true,
-        "strict": false,
+        "strict": true,
         "skipLibCheck": true,
         "noUnusedLocals": true,
         "noUnusedParameters": true,
@@ -19,9 +17,9 @@
     },
     "include": [
         "types/browser.d.ts",
-        "src/user/player.js",
-        "src/web/static/forms.js",
-        "src/web/static/offline.js",
+        "src/user/player.ts",
+        "src/web/static/forms.ts",
+        "src/web/static/offline.ts",
         "src/web/static/theme.ts"
     ]
 }

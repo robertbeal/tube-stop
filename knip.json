@@ -1,6 +1,6 @@
 {
     "$schema": "https://unpkg.com/knip@6/schema.json",
-    "entry": ["src/main.ts!", "src/web/static/*.ts!", "src/**/*.test.ts", "tests/*.ts"],
+    "entry": ["src/main.ts!", "src/web/static/*.ts!", "src/user/player.ts!", "src/**/*.test.ts", "tests/*.ts"],
     "project": ["src/**/*.{ts,tsx}!", "tests/**/*.ts"],
     "ignoreBinaries": ["mise"],
     "includeEntryExports": true,

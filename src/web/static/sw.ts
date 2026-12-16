@@ -1,3 +1,33 @@
+type Pin = {
+    id: string;
+    title: string;
+    channel: string;
+    duration: number;
+    topics: string[];
+    watchedAt: number;
+    pinnedAt: number;
+    channelId?: string;
+    publishedAt?: number;
+};
+
+type Known = Pick<Pin, "id" | "title" | "channel" | "duration">;
+
+type Progress =
+    | { state: "waiting" }
+    | { state: "preparing" }
+    | { state: "downloading"; done: number; total: number }
+    | { state: "saved" }
+    | { state: "failed" };
+
+type Incoming = { maxBytes?: number } & (
+    | { type: "sync"; reachable: boolean; downloads: boolean }
+    | { type: "pin"; id: string; title: string; channel: string; duration: number }
+    | { type: "remember"; videos: Known[] }
+    | { type: "unpin"; id: string }
+);
+
+type Status = { ready?: boolean; failed?: boolean };
+
 const SHELL = `tubestop-shell-${BUILD}`;
 const PAGES = "tubestop-pages";
 const THUMBS = "tubestop-thumbs";
@@ -39,8 +69,8 @@ self.addEventListener("activate", (event) => {
     );
 });
 
-const timeout = (ms) =>
-    new Promise((resolve) => {
+const timeout = (ms: number) =>
+    new Promise<null>((resolve) => {
         setTimeout(() => resolve(null), ms);
     });
 
@@ -68,13 +98,16 @@ self.addEventListener("fetch", (event) => {
     }
 });
 
-async function page(event) {
+async function page(event: FetchEvent) {
     const { request } = event;
     const cache = await caches.open(PAGES);
     const kept = await cache.match(request.url);
     try {
-        const response = await Promise.race([fetch(request), timeout(kept ? pageTimeoutMs : unkeptTimeoutMs)]);
-        if (response === null || (response.status >= 500 && kept)) {
+        const response = await Promise.race([
+            fetch(request),
+            timeout(kept === undefined ? unkeptTimeoutMs : pageTimeoutMs),
+        ]);
+        if (response === null || (response.status >= 500 && kept !== undefined)) {
             return kept ?? (await unkeptPage(new URL(request.url)));
         }
         if (response.ok) {
@@ -86,13 +119,11 @@ async function page(event) {
     }
 }
 
-const escapeHtml = (text) =>
-    String(text).replace(
-        /[&<>"']/gu,
-        (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
-    );
+const htmlEscapes: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 
-function shellPage(title, body) {
+const escapeHtml = (text: string) => text.replace(/[&<>"']/gu, (c) => htmlEscapes[c] ?? c);
+
+function shellPage(title: string, body: string) {
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark"><title>${escapeHtml(title)}</title>
@@ -111,7 +142,7 @@ setInterval(check, 5000);
     return new Response(html, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } });
 }
 
-async function unkeptPage(url) {
+async function unkeptPage(url: URL) {
     const watch = watchPath.exec(url.pathname);
     if (watch === null) {
         return shellPage(
@@ -119,8 +150,9 @@ async function unkeptPage(url) {
             `<div class="alert alert-secondary" role="alert">This page isn't saved on this device.</div>`,
         );
     }
-    const [, id] = watch;
-    const known = (await getPin(id).catch(() => undefined)) ?? (await getKnown(id).catch(() => undefined)) ?? {};
+    const id = watch[1] ?? "";
+    const known: Partial<Known> =
+        (await getPin(id).catch(() => undefined)) ?? (await getKnown(id).catch(() => undefined)) ?? {};
     return shellPage(
         `${known.title ?? "Video"} · Tube Stop`,
         `<div class="player-frame"><div class="ratio ratio-16x9 rounded overflow-hidden bg-black">
@@ -132,10 +164,10 @@ async function unkeptPage(url) {
     );
 }
 
-async function thumbnail(request) {
+async function thumbnail(request: Request) {
     const cache = await caches.open(THUMBS);
     const kept = await cache.match(request.url);
-    if (kept) {
+    if (kept !== undefined) {
         return kept;
     }
     const response = await fetch(request);
@@ -145,12 +177,12 @@ async function thumbnail(request) {
     return response;
 }
 
-async function video(request, url) {
+async function video(request: Request, url: URL) {
     const kept = await (await caches.open(VIDEOS)).match(url.pathname);
-    return kept ? part(request, kept) : fetchWithin(request, videoTimeoutMs);
+    return kept === undefined ? fetchWithin(request, videoTimeoutMs) : part(request, kept);
 }
 
-async function fetchWithin(request, ms) {
+async function fetchWithin(request: Request, ms: number) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), ms);
     try {
@@ -160,16 +192,21 @@ async function fetchWithin(request, ms) {
     }
 }
 
-async function part(request, kept) {
+async function part(request: Request, kept: Response) {
     const blob = await kept.blob();
     const { size } = blob;
-    const headers = { "Content-Type": kept.headers.get("Content-Type") || "video/mp4", "Accept-Ranges": "bytes" };
+    const keptType = kept.headers.get("Content-Type");
+    const headers = {
+        "Content-Type": keptType === null || keptType === "" ? "video/mp4" : keptType,
+        "Accept-Ranges": "bytes",
+    };
     const range = rangeHeader.exec(request.headers.get("Range") ?? "");
-    if (range === null || (range[1] === "" && range[2] === "")) {
+    const [, from = "", to = ""] = range ?? [];
+    if (range === null || (from === "" && to === "")) {
         return new Response(blob, { status: 200, headers: { ...headers, "Content-Length": String(size) } });
     }
-    const start = range[1] === "" ? Math.max(0, size - Number(range[2])) : Number(range[1]);
-    const end = range[1] === "" || range[2] === "" ? size - 1 : Math.min(Number(range[2]), size - 1);
+    const start = from === "" ? Math.max(0, size - Number(to)) : Number(from);
+    const end = from === "" || to === "" ? size - 1 : Math.min(Number(to), size - 1);
     if (start >= size || start > end) {
         return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
     }
@@ -184,7 +221,7 @@ async function part(request, kept) {
 }
 
 const openDb = () =>
-    new Promise((resolve, reject) => {
+    new Promise<IDBDatabase>((resolve, reject) => {
         const opening = indexedDB.open("tubestop", 3);
         opening.onupgradeneeded = () => {
             const db = opening.result;
@@ -202,14 +239,19 @@ const openDb = () =>
         opening.onerror = () => reject(opening.error);
     });
 
-async function store(storeName, mode, operation) {
+async function transact<Requests, Result>(
+    storeName: string,
+    mode: IDBTransactionMode,
+    operation: (objects: IDBObjectStore) => Requests,
+    collect: (requests: Requests) => Result,
+) {
     const db = await openDb();
-    return new Promise((resolve, reject) => {
+    return new Promise<Result>((resolve, reject) => {
         const transaction = db.transaction(storeName, mode);
-        const result = operation(transaction.objectStore(storeName));
+        const requests = operation(transaction.objectStore(storeName));
         transaction.oncomplete = () => {
             db.close();
-            resolve(Array.isArray(result) ? result.map((request) => request.result) : result.result);
+            resolve(collect(requests));
         };
         transaction.onerror = () => {
             db.close();
@@ -218,7 +260,19 @@ async function store(storeName, mode, operation) {
     });
 }
 
-async function report(request) {
+const store = <Result>(
+    storeName: string,
+    mode: IDBTransactionMode,
+    operation: (objects: IDBObjectStore) => IDBRequest<Result>,
+) => transact(storeName, mode, operation, (request) => request.result);
+
+const storeAll = <Result>(
+    storeName: string,
+    mode: IDBTransactionMode,
+    operation: (objects: IDBObjectStore) => IDBRequest<Result>[],
+) => transact(storeName, mode, operation, (requests) => requests.map((request) => request.result));
+
+async function report(request: Request) {
     const { pathname } = new URL(request.url);
     const response = await fetchWithin(request, reportTimeoutMs).catch(() => undefined);
     if (response !== undefined) {
@@ -232,30 +286,38 @@ async function report(request) {
     return new Response(null, { status: 202 });
 }
 
-async function markWatchedHere(pathname) {
-    const [, , , id, kind] = pathname.split("/");
+async function markWatchedHere(pathname: string) {
+    const [, , , id = "", kind] = pathname.split("/");
     const pin = kind === "watched" ? await getPin(id) : undefined;
-    if (pin && !pin.watchedAt) {
+    if (pin !== undefined && !(pin.watchedAt > 0)) {
         await putPin({ ...pin, watchedAt: Math.floor(Date.now() / 1000) });
         broadcast().catch(() => undefined);
     }
 }
 
-let sending = null;
+let sending: Promise<void> | null = null;
 
 function sendKeptReports() {
     sending ??= (async () => {
-        const [keys, paths] = await store("reports", "readonly", (reports) => [reports.getAllKeys(), reports.getAll()]);
+        const { keys, paths } = await transact(
+            "reports",
+            "readonly",
+            (reports) => ({ keys: reports.getAllKeys(), paths: reports.getAll() }),
+            (requests) => ({ keys: requests.keys.result, paths: requests.paths.result }),
+        );
         for (const [index, key] of keys.entries()) {
-            try {
-                const response = await fetch(paths[index], { method: "POST" });
-                if (response.status >= 500) {
+            const path: string | undefined = paths[index];
+            if (path !== undefined) {
+                try {
+                    const response = await fetch(path, { method: "POST" });
+                    if (response.status >= 500) {
+                        return;
+                    }
+                } catch {
                     return;
                 }
-            } catch {
-                return;
+                await store("reports", "readwrite", (reports) => reports.delete(key));
             }
-            await store("reports", "readwrite", (reports) => reports.delete(key));
         }
     })().finally(() => {
         sending = null;
@@ -263,14 +325,14 @@ function sendKeptReports() {
     return sending;
 }
 
-const idOf = (request) => new URL(request.url).pathname.split("/").pop();
-const allPins = () => store("pins", "readonly", (pins) => pins.getAll());
-const getPin = (id) => store("pins", "readonly", (pins) => pins.get(id));
-const putPin = (pin) => store("pins", "readwrite", (pins) => pins.put(pin));
-const deletePin = (id) => store("pins", "readwrite", (pins) => pins.delete(id));
-const getKnown = (id) => store("videos", "readonly", (videos) => videos.get(id));
-const sleep = (ms) =>
-    new Promise((resolve) => {
+const idOf = (request: Request) => new URL(request.url).pathname.split("/").pop() ?? "";
+const allPins = (): Promise<Pin[]> => store("pins", "readonly", (pins) => pins.getAll());
+const getPin = (id: string): Promise<Pin | undefined> => store("pins", "readonly", (pins) => pins.get(id));
+const putPin = (pin: Pin) => store("pins", "readwrite", (pins) => pins.put(pin));
+const deletePin = (id: string) => store("pins", "readwrite", (pins) => pins.delete(id));
+const getKnown = (id: string): Promise<Known | undefined> => store("videos", "readonly", (videos) => videos.get(id));
+const sleep = (ms: number) =>
+    new Promise<void>((resolve) => {
         setTimeout(resolve, ms);
     });
 
@@ -278,24 +340,25 @@ class Gone extends Error {}
 class Unfinished extends Error {}
 
 let limit = 10 * 2 ** 30;
-let held = null;
-let running = null;
-const progress = new Map();
-const controllers = new Map();
-const full = new Set();
+let held: Map<string, number> | null = null;
+let running: Promise<void> | null = null;
+const progress = new Map<string, Progress>();
+const controllers = new Map<string, AbortController>();
+const full = new Set<string>();
 
 async function heldVideos() {
     if (held === null) {
         held = new Map();
         const cache = await caches.open(VIDEOS);
         for (const request of await cache.keys()) {
-            held.set(idOf(request), Number((await cache.match(request)).headers.get("Content-Length")) || 1);
+            const length = (await cache.match(request))?.headers.get("Content-Length");
+            held.set(idOf(request), Number(length ?? 0) || 1);
         }
     }
     return held;
 }
 
-async function tell(message) {
+async function tell(message: unknown) {
     for (const client of await self.clients.matchAll({ type: "window" })) {
         client.postMessage(message);
     }
@@ -303,19 +366,20 @@ async function tell(message) {
 
 async function broadcast() {
     const kept = await heldVideos();
-    const pins = (await allPins()).sort((a, b) => b.pinnedAt - a.pinnedAt);
-    for (const pin of pins) {
-        Object.assign(pin, kept.has(pin.id) ? { state: "saved" } : (progress.get(pin.id) ?? { state: "waiting" }));
-    }
+    const stored = (await allPins()).sort((a, b) => b.pinnedAt - a.pinnedAt);
+    const pins = stored.map((pin) => {
+        const state: Progress = kept.has(pin.id) ? { state: "saved" } : (progress.get(pin.id) ?? { state: "waiting" });
+        return Object.assign(pin, state);
+    });
     await tell({ type: "state", pins, full: [...full] });
 }
 
-function setProgress(id, value) {
+function setProgress(id: string, value: Progress) {
     progress.set(id, value);
     broadcast().catch(() => undefined);
 }
 
-async function removePin(id) {
+async function removePin(id: string) {
     controllers.get(id)?.abort();
     await deletePin(id);
     await (await caches.open(VIDEOS)).delete(`/video/${id}`);
@@ -326,51 +390,55 @@ async function removePin(id) {
 async function roomLeft() {
     const used = [...(await heldVideos()).values()].reduce((sum, size) => sum + size, 0);
     let budget = limit;
-    const estimate = (await navigator.storage?.estimate?.()) ?? {};
-    if (estimate.quota) {
-        budget = Math.min(budget, Math.floor((estimate.quota - estimate.usage + used) * spareSpace));
+    const estimate: StorageEstimate = (await navigator.storage?.estimate?.()) ?? {};
+    if (estimate.quota !== undefined && estimate.quota > 0) {
+        budget = Math.min(budget, Math.floor((estimate.quota - (estimate.usage ?? 0) + used) * spareSpace));
     }
     return budget - used;
 }
 
-async function untilReady(id, signal) {
-    const status = async () => {
+async function untilReady(id: string, signal: AbortSignal) {
+    const status = async (): Promise<Status> => {
         const response = await fetch(`/status/${id}`, { signal });
         if (response.status === 404) {
             throw new Gone();
         }
         return response.json();
     };
-    if ((await status()).ready) {
+    if ((await status()).ready === true) {
         return;
     }
     await fetch(`/api/videos/${id}/prepare`, { method: "POST", signal });
     for (let waited = 0; waited < readyWaitMs; waited += pollMs) {
         await sleep(pollMs);
         const now = await status();
-        if (now.ready) {
+        if (now.ready === true) {
             return;
         }
-        if (now.failed) {
+        if (now.failed === true) {
             throw new Error("the server could not get the video");
         }
     }
     throw new Unfinished();
 }
 
-async function download(id) {
+async function download(id: string) {
     const controller = new AbortController();
     controllers.set(id, controller);
     try {
         setProgress(id, { state: "preparing" });
         await untilReady(id, controller.signal);
-        const [videos, pages, thumbs] = await Promise.all([VIDEOS, PAGES, THUMBS].map((name) => caches.open(name)));
+        const [videos, pages, thumbs] = await Promise.all([
+            caches.open(VIDEOS),
+            caches.open(PAGES),
+            caches.open(THUMBS),
+        ]);
         await Promise.allSettled([pages.add(`/watch/${id}`), thumbs.add(`/thumb/${id}`)]);
         const response = await fetch(`/video/${id}`, { cache: "no-store", signal: controller.signal });
         if (response.status === 404) {
             throw new Gone();
         }
-        if (!(response.ok && response.body)) {
+        if (!response.ok || response.body === null) {
             throw new Error(`the server answered ${response.status}`);
         }
         const total = Number(response.headers.get("Content-Length")) || 0;
@@ -384,7 +452,7 @@ async function download(id) {
         let lastTold = 0;
         setProgress(id, { state: "downloading", done, total });
         const counted = response.body.pipeThrough(
-            new TransformStream({
+            new TransformStream<Uint8Array, Uint8Array>({
                 transform(chunk, output) {
                     done += chunk.byteLength;
                     if (Date.now() - lastTold > 500) {
@@ -397,7 +465,7 @@ async function download(id) {
         );
         await videos.put(`/video/${id}`, new Response(counted, { status: 200, headers: response.headers }));
         (await heldVideos()).set(id, total || done || 1);
-        if (!(await getPin(id))) {
+        if ((await getPin(id)) === undefined) {
             await removePin(id);
         }
     } finally {
@@ -406,12 +474,14 @@ async function download(id) {
     }
 }
 
-async function nextToDownload(tried) {
+async function nextToDownload(tried: Set<string>) {
     const kept = await heldVideos();
     return (await allPins()).find((pin) => !(kept.has(pin.id) || tried.has(pin.id)));
 }
 
-async function downloadPinned(id) {
+const errorName = (error: unknown) => (error instanceof Error ? error.name : "");
+
+async function downloadPinned(id: string) {
     try {
         await download(id);
     } catch (error) {
@@ -420,12 +490,12 @@ async function downloadPinned(id) {
         }
         if (error instanceof Gone) {
             await removePin(id);
-        } else if (error.name === "QuotaExceededError") {
+        } else if (errorName(error) === "QuotaExceededError") {
             await removePin(id);
             full.add(id);
         } else if (error instanceof TypeError) {
             return false;
-        } else if (error.name !== "AbortError") {
+        } else if (errorName(error) !== "AbortError") {
             progress.set(id, { state: "failed" });
         }
     }
@@ -434,9 +504,9 @@ async function downloadPinned(id) {
 
 function work() {
     running ??= (async () => {
-        const tried = new Set();
+        const tried = new Set<string>();
         try {
-            for (let next = await nextToDownload(tried); next; next = await nextToDownload(tried)) {
+            for (let next = await nextToDownload(tried); next !== undefined; next = await nextToDownload(tried)) {
                 tried.add(next.id);
                 if (!(await downloadPinned(next.id))) {
                     return;
@@ -451,7 +521,7 @@ function work() {
     return running;
 }
 
-async function refreshPins(pins) {
+async function refreshPins(pins: { id: string }[]) {
     if (pins.length === 0) {
         return;
     }
@@ -459,17 +529,23 @@ async function refreshPins(pins) {
     if (!response.ok) {
         return;
     }
-    const fresh = new Map((await response.json()).videos.map((entry) => [entry.id, entry]));
+    const body: { videos: (Partial<Pin> & { id: string })[] } = await response.json();
+    const fresh = new Map<string, Partial<Pin> & { id: string }>();
+    for (const entry of body.videos) {
+        fresh.set(entry.id, entry);
+    }
     for (const pin of pins) {
-        if (!fresh.has(pin.id)) {
+        const update = fresh.get(pin.id);
+        const current = update === undefined ? undefined : await getPin(pin.id);
+        if (update === undefined) {
             await removePin(pin.id);
-        } else if (await getPin(pin.id)) {
-            await putPin({ ...(await getPin(pin.id)), ...fresh.get(pin.id) });
+        } else if (current !== undefined) {
+            await putPin({ ...current, ...update });
         }
     }
 }
 
-async function tidy(reachable) {
+async function tidy(reachable: boolean) {
     held = null;
     if (reachable) {
         await refreshPins(await allPins()).catch(() => undefined);
@@ -482,13 +558,13 @@ async function tidy(reachable) {
     }
 }
 
-async function remember(videos) {
-    await store("videos", "readwrite", (known) =>
+async function remember(videos: Known[]) {
+    await storeAll("videos", "readwrite", (known) =>
         videos.map(({ id, title, channel, duration }) => known.put({ id, title, channel, duration })),
     );
     const thumbs = await caches.open(THUMBS);
     for (const { id } of videos.slice(0, maxThumbnails)) {
-        if (!(await thumbs.match(`/thumb/${id}`))) {
+        if ((await thumbs.match(`/thumb/${id}`)) === undefined) {
             try {
                 await thumbs.add(`/thumb/${id}`);
             } catch (error) {
@@ -501,9 +577,10 @@ async function remember(videos) {
 }
 
 self.addEventListener("message", (event) => {
-    const message = event.data;
-    if (message?.maxBytes > 0) {
-        limit = message.maxBytes;
+    const message: Incoming | null | undefined = event.data;
+    const maxBytes = message?.maxBytes ?? 0;
+    if (maxBytes > 0) {
+        limit = maxBytes;
     }
     event.waitUntil(
         (async () => {

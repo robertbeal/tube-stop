@@ -98,7 +98,7 @@ describe("static assets", () => {
     test("every script is served as plain JavaScript, with no TypeScript left in it", async () => {
         const environment = await buildEnvironment();
         const parser = new Bun.Transpiler({ loader: "js" });
-        for (const path of Object.keys(precachedFiles).filter((route) => route.endsWith(".js"))) {
+        for (const path of [...Object.keys(precachedFiles).filter((route) => route.endsWith(".js")), "/sw.js"]) {
             const body = await (await send(environment, path)).text();
             expect(() => parser.transformSync(body), path).not.toThrow();
         }
@@ -141,16 +141,16 @@ describe("the admin navbar", () => {
 
 describe("the player page", () => {
     test("contains every element the player script looks for", async () => {
-        const script = await Bun.file(join(import.meta.dir, "../user/player.js")).text();
+        const script = await Bun.file(join(import.meta.dir, "../user/player.ts")).text();
         const environment = await buildEnvironment();
         allowPianoVideo(videoId, "Song");
         const body = await (await send(environment, `/watch/${videoId}`)).text();
 
-        const wanted = [...script.matchAll(/byId\(["']([^"']+)["']\)/g)].map((match) => match[1]);
+        const wanted = [...script.matchAll(/byId\(["']([^"']+)["'],/gu)].map((match) => match[1]);
 
-        expect(wanted.length, "the pattern needs updating if player.js changed").toBeGreaterThanOrEqual(15);
+        expect(wanted.length, "the pattern needs updating if player.ts changed").toBeGreaterThanOrEqual(15);
         for (const id of wanted) {
-            expect(body, `player.js looks for #${id}`).toContain(`id="${id}"`);
+            expect(body, `player.ts looks for #${id}`).toContain(`id="${id}"`);
         }
     });
 

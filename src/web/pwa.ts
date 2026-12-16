@@ -1,6 +1,5 @@
 import { Hono } from "hono";
-import { precachedFiles } from "./assets.ts";
-import serviceWorkerSource from "./static/sw.js" with { type: "file" };
+import { precachedFiles, serviceWorkerSource } from "./assets.ts";
 
 const manifest = {
     name: "Tube Stop",
@@ -26,10 +25,9 @@ async function buildId(files: Blob[]): Promise<string> {
 }
 
 async function serviceWorkerScript(): Promise<string> {
-    const worker = Bun.file(serviceWorkerSource);
-    const files = [worker, ...Object.values(precachedFiles)];
+    const files = [serviceWorkerSource, ...Object.values(precachedFiles)];
     const assets = Object.keys(precachedFiles);
-    const source = await worker.text();
+    const source = await serviceWorkerSource.text();
     return `const BUILD = ${JSON.stringify(await buildId(files))};\nconst ASSETS = ${JSON.stringify(assets)};\n${source}`;
 }
 

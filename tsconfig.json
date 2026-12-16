@@ -28,5 +28,5 @@
         "noUnusedParameters": true
     },
     "include": ["src", "tests"],
-    "exclude": ["src/web/static"]
+    "exclude": ["src/web/static", "src/user/player.ts"]
 }

@@ -232,7 +232,7 @@
             }
         },
         {
-            "includes": ["src/web/static/**/*.{js,ts}", "src/user/player.js"],
+            "includes": ["src/web/static/**/*.ts", "src/user/player.ts"],
             "linter": {
                 "rules": {
                     "style": {
@@ -286,7 +286,7 @@
             }
         },
         {
-            "includes": ["src/web/static/offline.js"],
+            "includes": ["src/web/static/offline.ts"],
             "linter": {
                 "rules": {
                     "performance": {

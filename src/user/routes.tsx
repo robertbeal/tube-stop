@@ -27,10 +27,9 @@ import { errorMessage } from "../shared/errors.ts";
 import { logger } from "../shared/logger.ts";
 import { downloadThumbnail, thumbnailDir } from "../shared/thumbnails.ts";
 import { parseVideoId } from "../shared/ytdlp/info.ts";
+import { playerScript, playerStyles } from "../web/assets.ts";
 import { kidPageSize, listLink, loadPage, paginate, requestedPage } from "../web/paging.ts";
 import { serveFile } from "./files.ts";
-import playerStyles from "./player.css" with { type: "file" };
-import playerScript from "./player.js" with { type: "file" };
 import { IndexPage, TopicPage, WatchPage } from "./views.tsx";
 
 const hideWatchedCookie = "tubestop_hide_watched";
@@ -86,10 +85,8 @@ export function userRoutes(): Hono {
         return video?.watchable === true ? video : null;
     };
 
-    const script = Bun.file(playerScript);
-    routes.get("/player.js", () => new Response(script, { headers: { "Content-Type": script.type } }));
-    const styles = Bun.file(playerStyles);
-    routes.get("/player.css", () => new Response(styles, { headers: { "Content-Type": styles.type } }));
+    routes.get("/player.js", () => new Response(playerScript, { headers: { "Content-Type": playerScript.type } }));
+    routes.get("/player.css", () => new Response(playerStyles, { headers: { "Content-Type": playerStyles.type } }));
 
     routes.get("/", (context) => {
         const channel = context.req.query("channel") ?? "";

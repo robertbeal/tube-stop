@@ -1,27 +1,36 @@
 {
-    const byId = (elementId) => document.getElementById(elementId);
-    const v = byId("v");
-    const player = byId("player");
-    const controls = byId("controls");
-    const transport = byId("transport");
-    const surface = byId("surface");
-    const playPause = byId("playPause");
-    const skipBack = byId("skipBack");
-    const skipForward = byId("skipForward");
-    const seek = byId("seek");
-    const seekTrack = byId("seekTrack");
-    const elapsed = byId("elapsed");
-    const durationText = byId("duration");
-    const settingsButton = byId("settingsButton");
-    const settings = byId("settings");
-    const fullscreenButton = byId("fullscreenButton");
-    const markA = byId("markA");
-    const markB = byId("markB");
-    const toggle = byId("loopToggle");
-    const clear = byId("clearLoop");
-    const info = byId("loopInfo");
-    const announce = byId("announce");
-    const speeds = settings.querySelectorAll('input[name="speed"]');
+    const byId = <T extends HTMLElement>(elementId: string, kind: new () => T): T => {
+        const found = document.getElementById(elementId);
+        if (found instanceof kind) {
+            return found;
+        }
+        throw new Error(`#${elementId} is missing from the page`);
+    };
+    const v = byId("v", HTMLVideoElement);
+    const player = byId("player", HTMLElement);
+    const controls = byId("controls", HTMLElement);
+    const transport = byId("transport", HTMLElement);
+    const surface = byId("surface", HTMLElement);
+    const playPause = byId("playPause", HTMLButtonElement);
+    const skipBack = byId("skipBack", HTMLButtonElement);
+    const skipForward = byId("skipForward", HTMLButtonElement);
+    const seek = byId("seek", HTMLInputElement);
+    const seekTrack = byId("seekTrack", HTMLElement);
+    const elapsed = byId("elapsed", HTMLElement);
+    const durationText = byId("duration", HTMLElement);
+    const settingsButton = byId("settingsButton", HTMLButtonElement);
+    const settings = byId("settings", HTMLElement);
+    const fullscreenButton = byId("fullscreenButton", HTMLButtonElement);
+    const markA = byId("markA", HTMLButtonElement);
+    const markB = byId("markB", HTMLButtonElement);
+    const toggle = byId("loopToggle", HTMLButtonElement);
+    const clear = byId("clearLoop", HTMLButtonElement);
+    const info = byId("loopInfo", HTMLElement);
+    const announce = byId("announce", HTMLElement);
+    const speeds = settings.querySelectorAll<HTMLInputElement>('input[name="speed"]');
+    const wait = byId("wait", HTMLElement);
+    const fail = byId("fail", HTMLElement);
+    const notPinned = byId("offline-fail", HTMLElement);
     const skipSeconds = 10;
     const seekSeconds = 5;
     const hideAfterMs = 3000;
@@ -29,11 +38,11 @@
     v.controls = false;
     controls.hidden = false;
 
-    let a = null;
-    let b = null;
+    let a: number | null = null;
+    let b: number | null = null;
     let looping = false;
 
-    const fmt = (t) => {
+    const fmt = (t: number) => {
         const s = Math.max(0, Math.floor(t));
         const h = Math.floor(s / 3600);
         const m = Math.floor((s % 3600) / 60);
@@ -41,9 +50,9 @@
         return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${rest}` : `${m}:${rest}`;
     };
 
-    const spoken = (t) => {
+    const spoken = (t: number) => {
         const s = Math.max(0, Math.floor(t));
-        const unit = (n, name) => (n > 0 ? [`${n} ${name}${n === 1 ? "" : "s"}`] : []);
+        const unit = (n: number, name: string) => (n > 0 ? [`${n} ${name}${n === 1 ? "" : "s"}`] : []);
         const parts = [
             ...unit(Math.floor(s / 3600), "hour"),
             ...unit(Math.floor((s % 3600) / 60), "minute"),
@@ -52,7 +61,7 @@
         return parts.length > 0 ? parts.join(" ") : "0 seconds";
     };
 
-    const say = (message) => {
+    const say = (message: string) => {
         announce.textContent = "";
         setTimeout(() => {
             announce.textContent = message;
@@ -60,7 +69,7 @@
     };
 
     const length = () => (Number.isFinite(v.duration) ? v.duration : 0);
-    const percent = (t) => (length() > 0 ? Math.min(100, (t / length()) * 100) : 0);
+    const percent = (t: number) => (length() > 0 ? Math.min(100, (t / length()) * 100) : 0);
 
     let spokenSecond = -1;
     function renderTime() {
@@ -100,11 +109,11 @@
         playPause.setAttribute("aria-label", label);
     }
 
-    let hideTimer;
+    let hideTimer: ReturnType<typeof setTimeout> | undefined;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const keyboardFocusInside = () => {
         const active = document.activeElement;
-        return controls.contains(active) && active.matches(":focus-visible");
+        return active !== null && controls.contains(active) && active.matches(":focus-visible");
     };
 
     function scheduleHide() {
@@ -159,7 +168,7 @@
     });
 
     function startIfAllowed() {
-        let allowed;
+        let allowed: boolean;
         try {
             allowed = typeof navigator.getAutoplayPolicy !== "function" || navigator.getAutoplayPolicy(v) === "allowed";
         } catch {
@@ -181,7 +190,7 @@
         }
     }
 
-    function skipBy(seconds) {
+    function skipBy(seconds: number) {
         v.currentTime = Math.min(Math.max(0, v.currentTime + seconds), length() || v.currentTime + seconds);
         renderTime();
     }
@@ -205,11 +214,13 @@
         v.addEventListener(name, renderTime);
     }
     v.addEventListener("loadedmetadata", () => {
-        v.playbackRate = Number.parseFloat(settings.querySelector('input[name="speed"]:checked').value);
+        v.playbackRate = Number.parseFloat(
+            settings.querySelector<HTMLInputElement>('input[name="speed"]:checked')?.value ?? "1",
+        );
         renderLoop();
     });
 
-    function closeSettings(returnFocus) {
+    function closeSettings(returnFocus: boolean) {
         settings.hidden = true;
         settingsButton.setAttribute("aria-expanded", "false");
         if (returnFocus) {
@@ -222,14 +233,16 @@
         if (settings.hidden) {
             settings.hidden = false;
             settingsButton.setAttribute("aria-expanded", "true");
-            settings.querySelector('input[name="speed"]:checked').focus();
+            settings.querySelector<HTMLInputElement>('input[name="speed"]:checked')?.focus();
             showControls();
         } else {
             closeSettings(true);
         }
     });
     document.addEventListener("click", (event) => {
-        if (!(settings.hidden || settings.contains(event.target) || settingsButton.contains(event.target))) {
+        const inside =
+            event.target instanceof Node && (settings.contains(event.target) || settingsButton.contains(event.target));
+        if (!(settings.hidden || inside)) {
             closeSettings(false);
         }
     });
@@ -273,34 +286,36 @@
         say("Loop cleared");
     });
     v.addEventListener("timeupdate", () => {
-        if (looping && b !== null && v.currentTime >= b) {
+        if (looping && a !== null && b !== null && v.currentTime >= b) {
             v.currentTime = a;
         }
     });
 
-    const fullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement;
-    const canFullscreen = Boolean(
-        player.requestFullscreen || player.webkitRequestFullscreen || v.webkitEnterFullscreen,
-    );
+    const fullscreenElement = () => document.fullscreenElement ?? document.webkitFullscreenElement ?? null;
+    const canFullscreen =
+        typeof player.requestFullscreen === "function" ||
+        player.webkitRequestFullscreen !== undefined ||
+        v.webkitEnterFullscreen !== undefined;
     fullscreenButton.hidden = !canFullscreen;
 
     async function toggleFullscreen() {
-        if (fullscreenElement()) {
-            (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-        } else if (player.requestFullscreen) {
+        if (fullscreenElement() !== null) {
+            const exit = document.exitFullscreen ?? document.webkitExitFullscreen;
+            exit?.call(document);
+        } else if (typeof player.requestFullscreen === "function") {
             await player.requestFullscreen().catch(() => undefined);
             await Promise.resolve()
                 .then(() => screen.orientation.lock("landscape"))
                 .catch(() => undefined);
-        } else if (player.webkitRequestFullscreen) {
+        } else if (player.webkitRequestFullscreen !== undefined) {
             player.webkitRequestFullscreen();
-        } else if (v.webkitEnterFullscreen) {
+        } else if (v.webkitEnterFullscreen !== undefined) {
             v.webkitEnterFullscreen();
         }
     }
 
     function renderFullscreen() {
-        const on = Boolean(fullscreenElement());
+        const on = fullscreenElement() !== null;
         player.classList.toggle("is-fullscreen", on);
         fullscreenButton.setAttribute("aria-label", on ? "Exit full screen" : "Full screen");
         if (!on) {
@@ -310,7 +325,7 @@
         }
     }
 
-    fullscreenButton.addEventListener("click", toggleFullscreen);
+    fullscreenButton.addEventListener("click", () => void toggleFullscreen());
     document.addEventListener("fullscreenchange", renderFullscreen);
     document.addEventListener("webkitfullscreenchange", renderFullscreen);
 
@@ -323,15 +338,16 @@
         if (event.altKey || event.ctrlKey || event.metaKey) {
             return;
         }
-        const onControl = event.target.closest("button, input, a, select");
-        if (event.key === "ArrowLeft" && !onControl) {
+        const target = event.target instanceof Element ? event.target : null;
+        const onControl = target?.closest("button, input, a, select") ?? null;
+        if (event.key === "ArrowLeft" && onControl === null) {
             skipBy(-skipSeconds);
-        } else if (event.key === "ArrowRight" && !onControl) {
+        } else if (event.key === "ArrowRight" && onControl === null) {
             skipBy(skipSeconds);
-        } else if ((event.key === "k" || event.key === " ") && !onControl) {
+        } else if ((event.key === "k" || event.key === " ") && onControl === null) {
             event.preventDefault();
             togglePlay();
-        } else if (event.key === "f" && !event.target.matches("input[type=text]")) {
+        } else if (event.key === "f" && !(target?.matches("input[type=text]") ?? false)) {
             void toggleFullscreen();
         } else {
             return;
@@ -345,7 +361,7 @@
     scheduleHide();
 
     const { id } = v.dataset;
-    const post = (path) => fetch(path, { method: "POST" });
+    const post = (path: string) => fetch(path, { method: "POST" });
 
     v.addEventListener("play", () => post(`/api/videos/${id}/played`).catch(() => undefined), { once: true });
 
@@ -354,7 +370,7 @@
     const playedFraction = 0.5;
     const maxStepSeconds = 2;
     let playedSeconds = 0;
-    let lastTime = null;
+    let lastTime: number | null = null;
     let reportedWatched = false;
 
     const reportWatchedWhenDone = () => {
@@ -385,9 +401,9 @@
     v.addEventListener("ended", reportWatchedWhenDone);
 
     const showNotPinned = () => {
-        byId("wait").hidden = true;
-        byId("fail").hidden = true;
-        byId("offline-fail").hidden = false;
+        wait.hidden = true;
+        fail.hidden = true;
+        notPinned.hidden = false;
         transport.inert = true;
         say("This video isn't pinned, so it can't play without a connection");
         for (const name of ["online", "tubestop:reachable"]) {
@@ -404,11 +420,13 @@
         }
     };
 
-    v.addEventListener("error", async () => {
-        if (byId("offline-fail").hidden && !(await serverReachable())) {
+    const onVideoError = async () => {
+        if (notPinned.hidden && !(await serverReachable())) {
             showNotPinned();
         }
-    });
+    };
+
+    v.addEventListener("error", () => void onVideoError());
 
     const pinnedHere = async () => {
         try {
@@ -421,13 +439,10 @@
     if (v.dataset.ready === "true") {
         startIfAllowed();
     } else {
-        const wait = byId("wait");
-        const fail = byId("fail");
-
         const poll = async () => {
             try {
-                const s = await (await fetch(`/status/${id}`)).json();
-                if (s.ready) {
+                const s: { ready?: boolean; failed?: boolean } = await (await fetch(`/status/${id}`)).json();
+                if (s.ready === true) {
                     v.src = `/video/${id}`;
                     wait.hidden = true;
                     transport.inert = false;
@@ -435,7 +450,7 @@
                     startIfAllowed();
                     return;
                 }
-                if (s.failed) {
+                if (s.failed === true) {
                     wait.hidden = true;
                     fail.hidden = false;
                     return;
@@ -446,7 +461,7 @@
                     return;
                 }
             }
-            setTimeout(poll, 2000);
+            setTimeout(() => void poll(), 2000);
         };
 
         const prepare = async () => {
@@ -456,7 +471,7 @@
                 await post(`/api/videos/${id}/prepare`);
             } catch {
                 if (await serverReachable()) {
-                    setTimeout(prepare, 2000);
+                    setTimeout(() => void prepare(), 2000);
                 } else {
                     showNotPinned();
                 }
@@ -465,7 +480,7 @@
             void poll();
         };
 
-        byId("retry").addEventListener("click", (e) => {
+        byId("retry", HTMLElement).addEventListener("click", (e) => {
             e.preventDefault();
             void prepare();
         });

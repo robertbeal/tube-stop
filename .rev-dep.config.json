@@ -5,7 +5,7 @@
     "workspaces": [
         {
             "path": ".",
-            "prodEntryPoints": ["src/main.ts", "src/web/static/*.ts"],
+            "prodEntryPoints": ["src/main.ts", "src/web/static/*.ts", "src/user/player.ts"],
             "devEntryPoints": ["src/**/*.test.ts", "tests/*.ts", "src/**/*.d.ts", "types/*.d.ts"],
             "circularImportsDetection": {
                 "enabled": true
