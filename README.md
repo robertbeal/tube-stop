@@ -9,6 +9,7 @@ A curated, ad-free, comment-free YouTube viewer for kids. A parent allows whole 
 - **Watch once:** First play downloads a 720p copy to local cache, then auto-deletes after `CACHE_TTL_DAYS` or when storage exceeds `CACHE_MAX_GB`.
 - **Keep videos:** Download and store videos permanently at up to `KEEP_MAX_HEIGHT`. Point Jellyfin at `MEDIA_DIR` to watch from there.
 - **Pin to device:** Install the web app on a tablet or laptop. Pin videos for offline viewing; they play locally without server access.
+- **Pinning requirements:** the app must be served over `https://` or `localhost`, because browsers do not offer service workers on plain `http://` to other machines. Pins live in the browser's own storage, which it may clear when space runs short; installing the app makes that less likely. Avoid private windows, and do not let the browser clear site data on close (Firefox-based browsers such as LibreWolf and IronFox can: add an exception for the site). A device keeps at most `OFFLINE_MAX_GB` of pins.
 - **Recently added:** Home page shows the last 10 items a parent added (one newest video per channel).
 - **No external contact:** Thumbnails served locally; child's browser never reaches YouTube.
 
