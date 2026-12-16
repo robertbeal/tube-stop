@@ -46,7 +46,7 @@ jobs:
         with:
           fetch-depth: 0
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5
-      - run: bun install --frozen-lockfile --production
+      - run: bun install --frozen-lockfile --production --ignore-scripts
 
       # The app compiled into one executable, with Bun inside. The release attaches these, and the image runs the
       # musl ones.

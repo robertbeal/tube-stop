@@ -43,7 +43,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5
-      - run: bun install --frozen-lockfile --production
+      - run: bun install --frozen-lockfile --production --ignore-scripts
 
       - name: Compile
         run: |
